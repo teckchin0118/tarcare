@@ -21,8 +21,10 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'TARCARE',
       theme: ThemeData(
-
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        snackBarTheme: const SnackBarThemeData(
+          behavior: .floating
+        )
       ),
       home: const StartPage(),
     );

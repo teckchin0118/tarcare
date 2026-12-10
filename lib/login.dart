@@ -47,7 +47,7 @@ class _LoginPageState extends State<LoginPage> {
 
       if(email == null) {
         setState(() {
-          errorText = 'User ID not found';
+          errorText = 'User ID not found. Please create an account first.';
         });
         return;
       }
@@ -94,7 +94,7 @@ class _LoginPageState extends State<LoginPage> {
                     'TARCare',
                     style: TextStyle(
                         fontSize: 28,
-                        fontWeight: FontWeight.bold
+                        fontWeight: .bold
                     ),
                   ),
                   const Text('Spot it. Report it. Get it fixed.'),
@@ -103,7 +103,7 @@ class _LoginPageState extends State<LoginPage> {
                     'Welcome Back',
                     style: TextStyle(
                       fontSize: 22,
-                      fontWeight: FontWeight.bold
+                      fontWeight: .bold
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -173,11 +173,19 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                      onPressed: () {
-                        Navigator.push(
+                      onPressed: () async {
+                        await Navigator.push(
                           context,
                           MaterialPageRoute(builder: (context) => const RegisterPage())
                         );
+
+                        if(!mounted) return;
+                        userIdCtrl.clear();
+                        pwdCtrl.clear();
+                        formKey.currentState?.reset();
+                        setState(() {
+                          errorText = null;
+                        });
                       },
                       child: const Text('New to TARCare? Create account')
                   )

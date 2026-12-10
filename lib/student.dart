@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:tarcare/supabase_config.dart';
-import 'package:tarcare/student_home.dart';
-import 'package:tarcare/student_reports.dart';
-import 'package:tarcare/student_alerts.dart';
-import 'package:tarcare/student_profile.dart';
+import 'package:tarcare/student_home_tab.dart';
+import 'package:tarcare/student_reports_tab.dart';
+import 'package:tarcare/student_alerts_tab.dart';
+import 'package:tarcare/student_profile_tab.dart';
+import 'package:tarcare/student_new_report.dart';
 
 class StudentPage extends StatefulWidget {
   const StudentPage({super.key});
@@ -19,9 +19,17 @@ class _StudentPageState extends State<StudentPage> {
   final tabs = const[
     StudentHomeTab(),
     StudentReportsTab(),
+    SizedBox(),
     StudentAlertsTab(),
     StudentProfileTab()
   ];
+
+  void openNewReport() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const StudentNewReportPage())
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +38,19 @@ class _StudentPageState extends State<StudentPage> {
         index: currentIndex,
         children: tabs
       ),
+      floatingActionButton: Transform.translate(
+        offset: const Offset(0,10),
+        child: SizedBox(
+          width: 75,
+          height: 75,
+          child: FloatingActionButton(
+              onPressed: openNewReport,
+              shape: RoundedRectangleBorder(borderRadius: .circular(16)),
+              child: const Icon(Icons.add, size: 32),
+          ),
+        ),
+      ),
+      floatingActionButtonLocation: .centerDocked,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (index) {
@@ -47,6 +68,11 @@ class _StudentPageState extends State<StudentPage> {
               icon: Icon(Icons.description_outlined),
               selectedIcon: Icon(Icons.description),
               label: 'Reports'
+          ),
+          NavigationDestination(
+              icon: SizedBox(),
+              label: '',
+              enabled: false,
           ),
           NavigationDestination(
               icon: Icon(Icons.notifications_outlined),
