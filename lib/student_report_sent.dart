@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:tarcare/student_report_detail.dart';
 
 class StudentReportSentPage extends StatelessWidget {
   const StudentReportSentPage({
     super.key,
+    required this.reportId,
     required this.code,
     required this.title,
     required this.severity,
     required this.location
   });
 
+  final String reportId;
   final String code;
   final String title;
   final String severity;
@@ -72,8 +75,9 @@ class StudentReportSentPage extends StatelessWidget {
                 const Spacer(),
                 FilledButton(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Coming in lesson 12'))
+                      Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (context) => StudentReportDetailPage(reportId: reportId))
                       );
                     }, 
                     child: const Text('Track this report')

@@ -1,0 +1,246 @@
+import 'package:flutter/material.dart';
+import 'package:tarcare/supabase_config.dart';
+import 'package:tarcare/report_utils.dart';
+
+class StudentReportDetailPage extends StatefulWidget {
+  const StudentReportDetailPage({super.key, required this.reportId});
+
+  final String reportId;
+
+  @override
+  State<StudentReportDetailPage> createState() => _StudentReportDetailPageState();
+}
+
+class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
+
+  Map<String,dynamic>? report;
+  List<Map<String,dynamic>> history = [];
+  bool loading = true;
+  String? errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    loadReport();
+  }
+
+  Future<void> loadReport() async {
+    try {
+      final row = await supabase
+          .from('reports')
+          .select('*, rooms(block, level, room), categories(name), technicians(name, phone)')
+          .eq('id', widget.reportId)
+          .single();
+
+      final steps = await supabase
+          .from('status_history')
+          .select('status, note, created_at')
+          .eq('report_id', widget.reportId)
+          .order('created_at');
+
+      if(!mounted) return;
+      setState(() {
+        report = row;
+        history = steps;
+        loading = false;
+        errorText = null;
+      });
+    } catch (e) {
+      if(!mounted) return;
+      setState(() {
+        errorText = 'Cannot load this report. Please try again.';
+        loading = false;
+      });
+    }
+  }
+
+  Map<String,dynamic>? historyFor(String status) {
+    for(final h in history) {
+      if(h['status'] == status) {
+        return h;
+      }
+    }
+    return null;
+  }
+
+  String stepTitle(String status) {
+    switch (status) {
+      case 'submitted':
+        return 'Submitted';
+      case 'reviewed':
+        return 'Reviewed by admin';
+      case 'assigned':
+        return 'Technician assigned';
+      case 'repairing':
+        return 'Repairing';
+      default:
+        return 'Fixed';
+    }
+  }
+
+  Widget infoCard(Map<String,dynamic> r) {
+    final String description = r['decoration'] ?? '';
+    return Card(
+      child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    severityLabel(r['severity']),
+                    style: TextStyle(
+                      color: severityColor(r['severity']),
+                      fontWeight: .bold
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    r['categories']?['name'] ?? '',
+                    style: const TextStyle(color: Colors.grey),
+                  ),
+                  const Spacer(),
+                  Text(
+                    statusLabel(r['status']),
+                    style: TextStyle(
+                      color: statusColor(r['status']),
+                      fontWeight: .w600
+                    ),
+                  )
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                r['title'],
+                style: const TextStyle(fontSize: 18, fontWeight: .bold),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                r['rooms'] == null ? '' : formatLocation(r['rooms']),
+                style: const TextStyle(color: Colors.grey),
+              ),
+              if(description.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(description)
+              ]
+            ],
+          ),
+      ),
+    );
+  }
+
+  Widget technicianCard(Map<String,dynamic> t) {
+    final String name = t['name'];
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(child: Text(name.isEmpty ? '?' : name[0])),
+        title: Text(name),
+        subtitle: Text(t['phone'] ?? 'Facilities Dept.'),
+      ),
+    );
+  }
+
+  Widget timelineStep(String status, bool isLast, Map<String,dynamic> r) {
+    final entry = historyFor(status);
+    final done = entry != null;
+
+    final lines = <String>[];
+    if(entry != null) {
+      lines.add(formatTime(entry['created_at']));
+      if(status == 'assigned' && r['technicians'] != null) {
+        lines.add(r['technicinas']['name']);
+      }
+      if((entry['note'] ?? '').toString().isNotEmpty) {
+        lines.add(entry['note']);
+      }
+      if(status == 'fixed') {
+        lines.add('Waiting for your confirmation');
+      }
+    }
+
+    return Row(
+      crossAxisAlignment: .start,
+      children: [
+        Column(
+          children: [
+            Icon(
+              done ? Icons.check_circle : Icons.radio_button_unchecked,
+              color: done ? Colors.green : Colors.grey,
+              size: 22,
+            ),
+            if(!isLast)
+              Container(
+                width: 2,
+                height: 40,
+                color: done ? Colors.green : Colors.grey.shade300,
+              )
+          ],
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Text(
+                stepTitle(status),
+                style: TextStyle(
+                  fontWeight: .w600,
+                  color: done ? Colors.black : Colors.grey
+                ),
+              ),
+              ...lines.map(
+                  (line) => Text(
+                    line,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  )
+              )
+            ],
+          ),
+        )
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    final r = report;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(r == null ? 'Report' : r['code'])),
+      body: loading ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+          onRefresh: loadReport,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            children: [
+              if(errorText != null)
+                Text(errorText!, style: const TextStyle(color: Colors.red)),
+              if(r != null) ...[
+                infoCard(r),
+                if(r['technicians'] != null) ...[
+                  const SizedBox(height: 12),
+                  technicianCard(r['technicians'])
+                ],
+                const SizedBox(height: 24),
+                const Text(
+                  'Report status',
+                  style: TextStyle(fontSize: 18, fontWeight: .bold),
+                ),
+                const SizedBox(height: 12),
+                for(var i = 0; i < statusSteps.length; i ++)
+                  timelineStep(statusSteps[i], i == statusSteps.length - 1, r),
+                const SizedBox(height: 12),
+                const Text(
+                  'You will get an alert each time the status changes.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                )
+              ]
+            ]
+          )
+      )
+    );
+  }
+}

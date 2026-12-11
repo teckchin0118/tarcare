@@ -15,14 +15,7 @@ class StudentPage extends StatefulWidget {
 class _StudentPageState extends State<StudentPage> {
 
   int currentIndex = 0;
-
-  final tabs = const[
-    StudentHomeTab(),
-    StudentReportsTab(),
-    SizedBox(),
-    StudentAlertsTab(),
-    StudentProfileTab()
-  ];
+  int reportsVersion = 0;
 
   void openNewReport() {
     Navigator.push(
@@ -33,13 +26,22 @@ class _StudentPageState extends State<StudentPage> {
 
   @override
   Widget build(BuildContext context) {
+
+    final tabs = [
+      const StudentHomeTab(),
+      StudentReportsTab(key: ValueKey(reportsVersion)),
+      const SizedBox(),
+      const StudentAlertsTab(),
+      const StudentProfileTab()
+    ];
+
     return Scaffold(
       body: IndexedStack(
         index: currentIndex,
         children: tabs
       ),
       floatingActionButton: Transform.translate(
-        offset: const Offset(0,10),
+        offset: const Offset(0,15),
         child: SizedBox(
           width: 75,
           height: 75,
@@ -55,6 +57,9 @@ class _StudentPageState extends State<StudentPage> {
         selectedIndex: currentIndex,
         onDestinationSelected: (index) {
           setState(() {
+            if(index == 1) {
+              reportsVersion++;
+            }
             currentIndex = index;
           });
         },

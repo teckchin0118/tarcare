@@ -138,7 +138,7 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
         'description': widget.description,
         'room_id': selectedRoom!['id']
       })
-          .select('code')
+          .select('id, code')
           .single();
 
       if(!mounted) return;
@@ -146,6 +146,7 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
           context,
           MaterialPageRoute(
               builder: (context) => StudentReportSentPage(
+                  reportId: report['id'],
                   code: report['code'],
                   title: widget.title,
                   severity: widget.severity,
@@ -201,14 +202,14 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
                   items: blocks.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
                   onChanged: (value) {
                     setState(() {
-                      if(levels.isEmpty) {
-                        pickRoom(rooms.firstWhere((r) => r['block'] == value));
-                      }
                       selectedBlock = value;
                       selectedLevel = null;
                       selectedRoom = null;
                       similarReport = null;
                     });
+                    if(levels.isEmpty) {
+                      pickRoom(rooms.firstWhere((r) => r['block'] == value));
+                    }
                   }
               ),
               if(showLevel) ...[
@@ -219,13 +220,13 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
                     items: levels.map((l) => DropdownMenuItem(value: l, child: Text(l))).toList(),
                     onChanged: selectedBlock == null ? null : (value) {
                       setState(() {
-                        if(roomsInLevel.isEmpty) {
-                          pickRoom(rooms.firstWhere((r) => r['block'] == selectedBlock && r['level'] == value));
-                        }
                         selectedLevel = value;
                         selectedRoom = null;
                         similarReport = null;
                       });
+                      if(roomsInLevel.isEmpty) {
+                        pickRoom(rooms.firstWhere((r) => r['block'] == selectedBlock && r['level'] == value));
+                      }
                     }
                 )
               ],
@@ -254,7 +255,7 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
                   ),
                   child: Text(
                         'There is already an open report in this room: '
-                        '"${similarReport!['title']}" (${similarReport!['code']}.'
+                        '"${similarReport!['title']}" (${similarReport!['code']}. '
                         'Check it is not the same problem before sending.'
                   ),
                 )
