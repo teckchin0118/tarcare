@@ -4,6 +4,8 @@ import 'package:tarcare/student_reports_tab.dart';
 import 'package:tarcare/student_alerts_tab.dart';
 import 'package:tarcare/student_profile_tab.dart';
 import 'package:tarcare/student_new_report.dart';
+import 'dart:async';
+import 'package:tarcare/supabase_config.dart';
 
 class StudentPage extends StatefulWidget {
   const StudentPage({super.key});
@@ -17,6 +19,29 @@ class _StudentPageState extends State<StudentPage> {
   int currentIndex = 0;
   int reportsVersion = 0;
   int homeVersion = 0;
+  StreamSubscription<List<Map<String, dynamic>>>? alertsSub;
+  int unreadCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    alertsSub = supabase
+        .from('notifications')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', supabase.auth.currentUser!.id)
+        .listen((rows) {
+      if (!mounted) return;
+      setState(() {
+        unreadCount = rows.where((n) => n['is_read'] == false).length;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    alertsSub?.cancel();
+    super.dispose();
+  }
 
   void openNewReport() {
     Navigator.push(
@@ -67,28 +92,36 @@ class _StudentPageState extends State<StudentPage> {
             currentIndex = index;
           });
         },
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home),
               label: 'Home'
           ),
-          NavigationDestination(
+          const NavigationDestination(
               icon: Icon(Icons.description_outlined),
               selectedIcon: Icon(Icons.description),
               label: 'Reports'
           ),
-          NavigationDestination(
+          const NavigationDestination(
               icon: SizedBox(),
               label: '',
               enabled: false,
           ),
           NavigationDestination(
-              icon: Icon(Icons.notifications_outlined),
-              selectedIcon: Icon(Icons.notifications),
-              label: 'Alerts'
+            icon: Badge(
+              isLabelVisible: unreadCount > 0,
+              label: Text('$unreadCount'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: unreadCount > 0,
+              label: Text('$unreadCount'),
+              child: const Icon(Icons.notifications),
+            ),
+            label: 'Alerts',
           ),
-          NavigationDestination(
+          const NavigationDestination(
               icon: Icon(Icons.person_outlined),
               selectedIcon: Icon(Icons.person),
               label: 'Profile'

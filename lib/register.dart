@@ -159,7 +159,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             return 'Please enter your Student Email (@student.tarc.edu.my)';
                           }
                           if(value.trim().toLowerCase() != expected) {
-                            return 'Please enter a valid Student Email (@student.tarc.edu.my)';
+                            return 'Please enter your Student Email (@student.tarc.edu.my)';
                           }
                           return null;
                         },
