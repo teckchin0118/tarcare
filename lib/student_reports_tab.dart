@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/supabase_config.dart';
-import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/student_report_detail.dart';
+import 'report_card.dart';
 
 class StudentReportsTab extends StatefulWidget {
   const StudentReportsTab({super.key});
@@ -59,73 +59,6 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
   int get fixedCount {
     return reports.where((r) => r['status'] == 'fixed').length;
   }
-  
-  Widget reportCard(Map<String,dynamic> report) {
-    final room = report['room'];
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        borderRadius: .circular(12),
-        onTap: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => StudentReportDetailPage(reportId: report['id']))
-          );
-          loadReports();
-        },
-        child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      report['code'],
-                      style: const TextStyle(fontWeight: .bold),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      severityLabel(report['severity']),
-                      style: TextStyle(
-                        color: severityColor(report['severity']),
-                        fontWeight: .bold
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8,vertical: 4),
-                      decoration: BoxDecoration(
-                        color: statusColor(report['status']).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20)
-                      ),
-                      child: Text(
-                        statusLabel(report['status']),
-                        style: TextStyle(
-                          color: statusColor(report['status']),
-                          fontSize: 12,
-                          fontWeight: .w600
-                        ),
-                      ),
-                    )
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  report['title'],
-                  style: const TextStyle(fontSize: 16,fontWeight: .w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  room == null ? '' : formatLocation(room),
-                  style: const TextStyle(color: Colors.grey),
-                )
-              ],
-            ),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +107,16 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
                         textAlign: .center,
                       ),
                   ),
-                ...shownReports.map((report) => reportCard(report))
+                ...shownReports.map((report) => ReportCard(
+                    report: report,
+                  onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => StudentReportDetailPage(reportId: report['id']))
+                      );
+                      loadReports();
+                  },
+                ))
               ],
             )
         )

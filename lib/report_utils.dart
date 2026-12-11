@@ -65,3 +65,27 @@ String formatTime(String iso) {
   final mm = d.minute.toString().padLeft(2, '0');
   return '${d.day}/${d.month}/${d.year} $hh:$mm';
 }
+
+String timeAgo(String iso) {
+  final diff = DateTime.now().difference(DateTime.parse(iso).toLocal());
+  if (diff.inMinutes < 1) return 'just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+  if (diff.inHours < 24) return '${diff.inHours}h';
+  return '${diff.inDays}d';
+}
+
+List<String> nameParts(String name) {
+  return name.trim().split(' ').where((p) => p.isNotEmpty).toList();
+}
+
+String shortName(String name) {
+  final parts = nameParts(name);
+  if (parts.length == 3) return parts.skip(1).join(' ');
+  return parts.join(' ');
+}
+
+String initials(String name) {
+  final parts = nameParts(name);
+  final picked = parts.length == 3 ? parts.skip(1) : parts.take(2);
+  return picked.map((p) => p[0].toUpperCase()).join();
+}

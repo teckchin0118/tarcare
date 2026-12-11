@@ -16,6 +16,7 @@ class _StudentPageState extends State<StudentPage> {
 
   int currentIndex = 0;
   int reportsVersion = 0;
+  int homeVersion = 0;
 
   void openNewReport() {
     Navigator.push(
@@ -28,7 +29,7 @@ class _StudentPageState extends State<StudentPage> {
   Widget build(BuildContext context) {
 
     final tabs = [
-      const StudentHomeTab(),
+      StudentHomeTab(key: ValueKey('home-$homeVersion')),
       StudentReportsTab(key: ValueKey(reportsVersion)),
       const SizedBox(),
       const StudentAlertsTab(),
@@ -57,6 +58,9 @@ class _StudentPageState extends State<StudentPage> {
         selectedIndex: currentIndex,
         onDestinationSelected: (index) {
           setState(() {
+            if (index == 0) {
+              homeVersion++;
+            }
             if(index == 1) {
               reportsVersion++;
             }
