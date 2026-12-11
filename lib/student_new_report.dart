@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/student_report_location.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 
 class StudentNewReportPage extends StatefulWidget {
   const StudentNewReportPage({super.key});
@@ -21,6 +23,7 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
   Map<String,dynamic>? selectedCategory;
   bool loading = true;
   String? errorText;
+  List<XFile> photos = [];
 
   @override
   void initState() {
@@ -50,6 +53,41 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
     }
   }
 
+  Future<void> addPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        builder: (context) => SafeArea(
+            child: Column(
+              mainAxisSize: .min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.photo_camera),
+                  title: const Text('Take photo'),
+                  onTap: () => Navigator.pop(context, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library),
+                  title: const Text('Choose from gallery'),
+                  onTap: () => Navigator.pop(context, ImageSource.gallery),
+                ),
+              ],
+            )
+        )
+    );
+    if(source == null) return;
+
+    final file = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1600,
+      imageQuality: 80
+    );
+    if(file == null) return;
+
+    setState(() {
+      photos.add(file);
+    });
+  }
+
   void next() {
     final formOk = formKey.currentState!.validate();
 
@@ -70,6 +108,7 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
     Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => StudentReportLocationPage(
+            photos: photos,
             categoryId: selectedCategory!['id'],
             severity: selectedCategory!['severity'],
             title: titleCtrl.text.trim(),
@@ -100,6 +139,65 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
               child: Column(
                 crossAxisAlignment: .stretch,
                 children: [
+                  const Text(
+                    'Photos (up to 3, earns +5 pts)',
+                    style: TextStyle(fontWeight: .bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for(var i = 0; i < photos.length; i ++)
+                        Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: .circular(8),
+                              child: Image.file(
+                                File(photos[i].path),
+                                width: 90,
+                                height: 90,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: GestureDetector(
+                                onTap: () => setState(() => photos.removeAt(i)),
+                                child: const CircleAvatar(
+                                  radius: 12,
+                                  backgroundColor: Colors.black54,
+                                  child: Icon(Icons.close, size: 14, color: Colors.white),
+                                ),
+                              ),
+                            )
+                          ],
+                        ),
+                      if(photos.length < 3)
+                        InkWell(
+                          onTap: addPhoto,
+                          borderRadius: .circular(8),
+                          child: Container(
+                            width: 90,
+                            height: 90,
+                            decoration: BoxDecoration(
+                              border: .all(color: Colors.grey),
+                              borderRadius: .circular(8)
+                            ),
+                            child: const Column(
+                              mainAxisAlignment: .center,
+                              children: [
+                                Icon(Icons.add_a_photo),
+                                SizedBox(height: 4),
+                                Text('Add photo', style: TextStyle(fontSize: 12))
+                              ],
+                            ),
+                          ),
+                        )
+                    ],
+                  ),
+                  const SizedBox(height: 20),
                   const Text(
                       'Category',
                       style: TextStyle(fontWeight: .bold)

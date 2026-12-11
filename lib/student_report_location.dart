@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/student_report_sent.dart';
+import 'package:image_picker/image_picker.dart';
 
 class StudentReportLocationPage extends StatefulWidget {
   const StudentReportLocationPage({
@@ -9,13 +10,15 @@ class StudentReportLocationPage extends StatefulWidget {
     required this.categoryId,
     required this.severity,
     required this.title,
-    required this.description
+    required this.description,
+    required this.photos
   });
 
   final int categoryId;
   final String severity;
   final String title;
   final String description;
+  final List<XFile> photos;
 
   @override
   State<StudentReportLocationPage> createState() => _StudentReportLocationPageState();
@@ -116,8 +119,34 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
     }
   }
 
+  Future<int> uploadPhotos(String reportId) async {
+    var failed = 0;
+    for(var i = 0; i < widget.photos.length; i ++) {
+      try {
+        final bytes = await widget.photos[i].readAsBytes();
+        final path = '$reportId/${DateTime.now().millisecondsSinceEpoch}_$i.jpg';
+
+        await supabase.storage.from('report-photos').uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(contentType: 'image/jpeg')
+        );
+
+        await supabase.from('report_photos').insert({
+          'report_id': reportId,
+          'kind': 'report',
+          'storage_path': path
+        });
+      } catch (e) {
+        debugPrint('Upload photo $i failed: $e');
+        failed++;
+      }
+    }
+    return failed;
+  }
+
   Future<void> submit() async {
-    if(selectedRoom == null) {
+    if (selectedRoom == null) {
       setState(() {
         errorText = 'Please choose the block, level and room';
       });
@@ -130,31 +159,49 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
     });
 
     try {
-      final report = await supabase
-          .from('reports')
-          .insert({
-        'category_id': widget.categoryId,
-        'title': widget.title,
-        'description': widget.description,
-        'room_id': selectedRoom!['id']
-      })
-          .select('id, code')
-          .single();
+      final paths = <String>[];
+      final folder =
+          '${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}';
+      for (var i = 0; i < widget.photos.length; i++) {
+        final bytes = await widget.photos[i].readAsBytes();
+        final path = '$folder/$i.jpg';
+        await supabase.storage.from('report-photos').uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(contentType: 'image/jpeg'),
+        );
+        paths.add(path);
+      }
 
-      if(!mounted) return;
-      Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-              builder: (context) => StudentReportSentPage(
-                  reportId: report['id'],
-                  code: report['code'],
-                  title: widget.title,
-                  severity: widget.severity,
-                  location: locationText(selectedRoom!)
-              )
-          ),
-          (route) => route.isFirst
+      final report = await supabase.rpc(
+        'submit_report',
+        params: {
+          'p_category_id': widget.categoryId,
+          'p_title': widget.title,
+          'p_description': widget.description,
+          'p_room_id': selectedRoom!['id'],
+          'p_photo_paths': paths,
+        },
       );
+
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => StudentReportSentPage(
+            reportId: report['id'],
+            code: report['code'],
+            title: widget.title,
+            severity: widget.severity,
+            location: locationText(selectedRoom!),
+          ),
+        ),
+            (route) => route.isFirst,
+      );
+    } on StorageException catch (e) {
+      setState(() {
+        errorText = 'Photo upload failed: ${e.message}. Please try again.';
+      });
     } on PostgrestException catch (e) {
       setState(() {
         errorText = e.message;
@@ -164,7 +211,7 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
         errorText = 'Cannot submit. Check your internet.';
       });
     } finally {
-      if(mounted) {
+      if (mounted) {
         setState(() {
           submitting = false;
         });

@@ -15,6 +15,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
 
   Map<String,dynamic>? report;
   List<Map<String,dynamic>> history = [];
+  List<Map<String,dynamic>> photos = [];
   bool loading = true;
   String? errorText;
 
@@ -38,10 +39,17 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
           .eq('report_id', widget.reportId)
           .order('created_at');
 
+      final pics = await supabase
+          .from('report_photos')
+          .select('kind, storage_path')
+          .eq('report_id', widget.reportId)
+          .order('created_at');
+
       if(!mounted) return;
       setState(() {
         report = row;
         history = steps;
+        photos = pics;
         loading = false;
         errorText = null;
       });
@@ -141,6 +149,52 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
     );
   }
 
+  String photoUrl(String path) {
+    return supabase.storage.from('report-photos').getPublicUrl(path);
+  }
+
+  Widget photoSection() {
+    return Column(
+      crossAxisAlignment: .start,
+      children: [
+        const Text(
+            'Photos',
+          style: TextStyle(fontSize: 18, fontWeight: .bold),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 100,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for(final p in photos)
+                Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Column(
+                      children: [
+                        ClipRRect(
+                          borderRadius: .circular(8),
+                          child: Image.network(
+                            photoUrl(p['storage_path']),
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Text(
+                          p['kind'] == 'proof' ? 'After' : 'Before',
+                          style: const TextStyle(fontSize: 11, color: Colors.grey),
+                        )
+                      ],
+                    ),
+                )
+            ],
+          ),
+        )
+      ],
+    );
+  }
+
   Widget timelineStep(String status, bool isLast, Map<String,dynamic> r) {
     final entry = historyFor(status);
     final done = entry != null;
@@ -149,7 +203,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
     if(entry != null) {
       lines.add(formatTime(entry['created_at']));
       if(status == 'assigned' && r['technicians'] != null) {
-        lines.add(r['technicinas']['name']);
+        lines.add(r['technicians']['name']);
       }
       if((entry['note'] ?? '').toString().isNotEmpty) {
         lines.add(entry['note']);
@@ -223,6 +277,10 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                 if(r['technicians'] != null) ...[
                   const SizedBox(height: 12),
                   technicianCard(r['technicians'])
+                ],
+                if(photos.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  photoSection()
                 ],
                 const SizedBox(height: 24),
                 const Text(
