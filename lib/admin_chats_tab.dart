@@ -105,6 +105,7 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
                     onSelected: (selected) {
                       setState(() {
                         selectedThreadIndex = index;
+                        syncSelectedThread();
                       });
                     },
                   ),

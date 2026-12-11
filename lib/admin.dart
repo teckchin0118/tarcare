@@ -45,10 +45,7 @@ class _AdminPageState extends State<AdminPage> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: currentIndex,
-        children: tabs,
-      ),
+      body: tabs[currentIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (index) {

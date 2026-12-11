@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/admin_review_report.dart';
+import 'package:tarcare/supabase_config.dart';
+import 'package:tarcare/report_utils.dart';
 
 class AdminDashboardTab extends StatefulWidget {
   const AdminDashboardTab({super.key});
@@ -9,215 +11,312 @@ class AdminDashboardTab extends StatefulWidget {
 }
 
 class _AdminDashboardTabState extends State<AdminDashboardTab> {
-  final reports = [
-  {
-  'id': 'TC-1047',
-  'title': 'Exposed wiring at staircase',
-  'location': 'Block K, Level 2 stairs',
-  'severity': 'Critical',
-  'status': 'Pending Review',
-  'student': 'Ang Teck Chin',
-  'waited': '18 min',
-  },
-  {
-  'id': 'TC-1048',
-  'title': 'Aircon dripping onto desks',
-  'location': 'Block D, Level 2, D204',
-  'severity': 'High',
-  'status': 'Pending Review',
-  'student': 'Ang Teck Chin',
-  'waited': '4 min',
-  },
-  {
-  'id': 'TC-1031',
-  'title': 'Broken chair, row 5',
-  'location': 'Block B, B105',
-  'severity': 'Low',
-  'status': 'Repairing',
-  'student': 'Lee Yan Zhe',
-  'waited': '32 min',
-  },
-  ];
+  var reports = [];
+  bool loading = true;
+  String? errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    loadReports();
+  }
+
+  Future<void> loadReports() async {
+    try {
+      final rows = await supabase
+          .from('reports')
+          .select(
+        'id, code, title, severity, status, created_at, updated_at, rooms(block, level, room)',
+      )
+          .order('created_at', ascending: false);
+
+      if (!mounted) return;
+      setState(() {
+        reports = List.from(rows);
+        loading = false;
+        errorText = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        errorText = 'Cannot load reports. Please try again.';
+        loading = false;
+      });
+    }
+  }
+
+  int get pendingReviewCount => waitingForReviewReports.length;
+
+  int get inProgressCount => reports
+      .where((item) =>
+  item['status'] == 'accepted' ||
+      item['status'] == 'assigned' ||
+      item['status'] == 'repairing')
+      .length;
+
+  int get fixedThisWeekCount {
+    final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 7));
+    return reports.where((item) {
+      if (item['status'] != 'fixed') return false;
+      final dateStr = (item['updated_at'] ?? item['created_at'])?.toString();
+      if (dateStr == null) return false;
+      final dt = DateTime.tryParse(dateStr);
+      return dt != null && dt.isAfter(sevenDaysAgo);
+    }).length;
+  }
+
+  String get averageRatingText => '-';
+
+  List get sortedReports {
+    final list = List.from(reports);
+    list.sort(
+          (a, b) => getSeverityOrder((a['severity'] ?? '').toString())
+          .compareTo(getSeverityOrder((b['severity'] ?? '').toString())),
+    );
+    return list;
+  }
+
+  bool isWaitingForReview(dynamic item) {
+    final status = (item['status'] ?? '').toString();
+    return status != 'accepted' &&
+        status != 'rejected' &&
+        status != 'assigned' &&
+        status != 'repairing' &&
+        status != 'fixed';
+  }
+
+  List get waitingForReviewReports {
+    return sortedReports.where((item) => isWaitingForReview(item)).toList();
+  }
+
+  List get unreviewedCriticalReports {
+    return waitingForReviewReports
+        .where((item) => item['severity'] == 'critical')
+        .toList();
+  }
+
+  int get criticalCount => unreviewedCriticalReports.length;
 
   int getSeverityOrder(String severity) {
     switch (severity) {
-      case 'Critical':
+      case 'critical':
         return 1;
-      case 'High':
+      case 'high':
         return 2;
-      case 'Medium':
+      case 'medium':
         return 3;
-      default:
+      case 'low':
         return 4;
+      default:
+        return 5;
     }
   }
 
   Color getSeverityColor(String severity) {
     switch (severity) {
-      case 'Critical':
+      case 'critical':
         return Colors.red;
-      case 'High':
+      case 'high':
         return Colors.orange;
-      case 'Medium':
+      case 'medium':
         return Colors.amber;
       default:
         return Colors.green;
     }
   }
 
+  Future<void> openReport(Map item) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AdminReviewReportPage(
+          reportId: item['id'].toString(),
+        ),
+      ),
+    );
+    await loadReports();
+  }
+
+  String reportLocationText(Map item) {
+    if (item['rooms'] == null) return '';
+    return formatLocation(item['rooms']);
+  }
+
 
   @override
   Widget build(BuildContext context) {
-    final sortedReports = List.from(reports)
-      ..sort(
-            (a, b) => getSeverityOrder(a['severity']!)
-            .compareTo(getSeverityOrder(b['severity']!)),
-      );
+    if (loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (errorText != null) {
+      return Center(child: Text(errorText!));
+    }
 
-    final criticalCount =
-        reports.where((item) => item['severity'] == 'Critical').length;
-
-    return Padding(
+      return Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-        Card(
-        color: Colors.red.shade700,
-            child: ListTile(
-                leading: const Icon(Icons.warning_amber_rounded, color: Colors.white),
-                title: Text(
-                  '$criticalCount critical report(s) need review',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                ),
-                subtitle: const Text(
-                  'Urgent reports float to the top',
-                  style: TextStyle(color: Colors.white70),
-                ),
-              trailing: const Icon(Icons.chevron_right, color: Colors.white),
-              onTap: () {
-                if (sortedReports.isNotEmpty) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          AdminReviewReportPage(report: sortedReports.first),
-                    ),
-                  );
-                }
-              },
-            ),
-        ),
-        const SizedBox(height: 12),
-        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text('New, not reviewed'),
-                        SizedBox(height: 6),
-                        Text('7', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                      ],
+            if (criticalCount > 0) ...[
+              Card(
+                color: Colors.red.shade700,
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.white,
+                  ),
+                  title: Text(
+                    '$criticalCount critical report(s) need review',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
+                  subtitle: const Text(
+                    'Urgent reports float to the top',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  trailing: const Icon(Icons.chevron_right, color: Colors.white),
+                  onTap: () {
+                    if (unreviewedCriticalReports.isNotEmpty) {
+                      openReport(unreviewedCriticalReports.first);
+                    }
+                  },
                 ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-                child: Card(
-                  child: Padding(
+              ),
+              const SizedBox(height: 12),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: Card(
+                    child: Padding(
                       padding: const EdgeInsets.all(12.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text('In progress'),
-                        SizedBox(height: 5),
-                        Text('18', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))
-                      ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('New, not reviewed'),
+                          const SizedBox(height: 6),
+                          Text(
+                            '$pendingReviewCount',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text('Fixed this week'),
-                      SizedBox(height: 6),
-                      Text('64', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))
-                    ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('In progress'),
+                          SizedBox(height: 5),
+                          Text(
+                            '$inProgressCount',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text('Average rating'),
-                      SizedBox(height: 6),
-                      Text('4.6', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))
-                    ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Fixed this week'),
+                          SizedBox(height: 6),
+                          Text(
+                            '$fixedThisWeekCount',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Average rating'),
+                          SizedBox(height: 6),
+                          Text(
+                            averageRatingText,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Waiting for review',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-            child: ListView.builder(
-                itemCount: sortedReports.length,
+            const SizedBox(height: 16),
+            const Text(
+              'Waiting for review',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: waitingForReviewReports.isEmpty
+                  ? const Center(child: Text('No reports waiting for review.'))
+                  : ListView.builder(
+                itemCount: waitingForReviewReports.length,
                 itemBuilder: (context, index) {
-                  final item = sortedReports[index];
-                  final sevColor = getSeverityColor(item['severity']!);
+                  final item = waitingForReviewReports[index];
+                  final sev = (item['severity'] ?? 'low').toString();
+                  final sevColor = getSeverityColor(sev);
+                  final loc = reportLocationText(item);
+                  final waited = timeAgo(item['created_at']);
                   return Card(
                     child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: sevColor.withValues(alpha: 0.15),
-                          child: Icon(Icons.report_problem, color: sevColor),
-                        ),
-                      title: Text('${item['id']} - ${item['title']}'),
+                      leading: CircleAvatar(
+                        backgroundColor: sevColor.withValues(alpha: 0.15),
+                        child: Icon(Icons.report_problem, color: sevColor),
+                      ),
+                      title: Text('${item['code'] ?? ''} - ${item['title'] ?? ''}'),
                       subtitle: Text(
-                        '${item['severity']} | ${item['location']} | ${item['waited']}',
+                        '$sev | $loc | $waited',
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => AdminReviewReportPage(report: item),
-                          ),
-                        );
-                      },
+                      onTap: () => openReport(item),
                     ),
                   );
                 },
+              ),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/admin_review_report.dart';
+import 'package:tarcare/supabase_config.dart';
+import 'package:tarcare/report_utils.dart';
 
 class AdminReportsTab extends StatefulWidget {
   const AdminReportsTab({super.key});
@@ -13,48 +15,67 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
   String searchQuery = '';
   String selectedSeverity = 'All';
 
+  var reports = [];
+  bool loading = true;
+  String? errorText;
+
   final List<String> severities = const [
     'All',
-    'Critical',
-    'High',
-    'Medium',
-    'Low',
+    'critical',
+    'high',
+    'medium',
+    'low',
   ];
 
-  final reports = [
-    {
-      'id': 'TC-1047',
-      'title': 'Exposed wiring at staircase',
-      'location': 'Block K, L2 stairs',
-      'severity': 'Critical',
-      'status': 'Pending Review',
-      'student': 'Ang Teck Chin',
-    },
-    {
-      'id': 'TC-1048',
-      'title': 'Aircon dripping onto desks',
-      'location': 'Block D, D204',
-      'severity': 'High',
-      'status': 'Assigned',
-      'student': 'Ang Teck Chin',
-    },
-    {
-      'id': 'TC-1045',
-      'title': 'Flooding in ground floor toilet',
-      'location': 'Block A, ground floor',
-      'severity': 'Critical',
-      'status': 'Repairing',
-      'student': 'Tan Yi Thim',
-    },
-    {
-      'id': 'TC-1031',
-      'title': 'Broken chair, row 5',
-      'location': 'Block B, B105',
-      'severity': 'Low',
-      'status': 'Fixed',
-      'student': 'Lee Yan Zhe',
-    },
-  ];
+  List get filteredReports {
+    return reports.where((item) {
+      final matchesSeverity =
+          selectedSeverity == 'All' || item['severity'] == selectedSeverity;
+      final q = searchQuery.trim().toLowerCase();
+      final loc = reportLocationText(item).toLowerCase();
+      final code = (item['code'] ?? '').toString().toLowerCase();
+      final student = (item['student_id'] ?? '').toString().toLowerCase();
+      final title = (item['title'] ?? '').toString().toLowerCase();
+      final matchesQuery = q.isEmpty ||
+          code.contains(q) ||
+          loc.contains(q) ||
+          student.contains(q) ||
+          title.contains(q);
+      return matchesSeverity && matchesQuery;
+    }).toList()
+      ..sort(
+            (a, b) => getSeverityOrder((a['severity'] ?? 'low').toString())
+            .compareTo(getSeverityOrder((b['severity'] ?? 'low').toString())),
+      );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loadReports();
+  }
+
+  Future<void> loadReports() async {
+    try {
+      final rows = await supabase
+          .from('reports')
+          .select('id, code, title, severity, status, student_id, rooms(block, level, room)')
+          .order('created_at', ascending: false);
+
+      if (!mounted) return;
+      setState(() {
+        reports = List.from(rows);
+        loading = false;
+        errorText = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        errorText = 'Cannot load reports. Please try again.';
+        loading = false;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -64,35 +85,43 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
 
   int getSeverityOrder(String severity) {
     switch (severity) {
-      case 'Critical':
+      case 'critical':
         return 1;
-      case 'High':
+      case 'high':
         return 2;
-      case 'Medium':
+      case 'medium':
         return 3;
       default:
         return 4;
     }
   }
 
+  String reportLocationText(Map item) {
+    if (item['rooms'] == null) return '';
+    return formatLocation(item['rooms']);
+  }
+
+  Future<void> openReport(Map item) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AdminReviewReportPage(
+          reportId: item['id'].toString(),
+        ),
+      ),
+    );
+    await loadReports();
+  }
+
 
   @override
   Widget build(BuildContext context) {
-    final filteredReports = reports.where((item) {
-      final matchesSeverity =
-          selectedSeverity == 'All' || item['severity'] == selectedSeverity;
-      final q = searchQuery.trim().toLowerCase();
-      final matchesQuery = q.isEmpty ||
-          (item['id'] ?? '').toLowerCase().contains(q) ||
-          (item['location'] ?? '').toLowerCase().contains(q) ||
-          (item['student'] ?? '').toLowerCase().contains(q) ||
-          (item['title'] ?? '').toLowerCase().contains(q);
-      return matchesSeverity && matchesQuery;
-    }).toList()
-      ..sort(
-            (a, b) => getSeverityOrder(a['severity'] ?? 'Low')
-            .compareTo(getSeverityOrder(b['severity'] ?? 'Low')),
-      );
+    if (loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (errorText != null) {
+      return Center(child: Text(errorText!));
+    }
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -140,29 +169,24 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
             child: filteredReports.isEmpty
                 ? const Center(child: Text('No matching reports found'))
                 : ListView.builder(
-              itemCount: filteredReports.length,
-              itemBuilder: (context, index) {
-                final item = filteredReports[index];
-                return Card(
-                  child: ListTile(
-                    title: Text('${item['id']} - ${item['title']}'),
-                    subtitle: Text(
-                      '${item['severity']} | ${item['status']} | ${item['location']} (${item['student']})',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              AdminReviewReportPage(report: item),
+                  itemCount: filteredReports.length,
+                  itemBuilder: (context, index) {
+                    final item = filteredReports[index];
+                    final loc = reportLocationText(item);
+                    return Card(
+                      child: ListTile(
+                        title: Text(
+                          '${item['code'] ?? ''} - ${item['title'] ?? ''}',
+                        ),
+                        subtitle: Text(
+                          '${item['severity'] ?? ''} | ${item['status'] ?? ''} | $loc (${item['student_id'] ?? ''})',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => openReport(item),
                         ),
                       );
                     },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
