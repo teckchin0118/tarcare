@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:tarcare/student_chat.dart';
 
 class StudentReportDetailPage extends StatefulWidget {
   const StudentReportDetailPage({super.key, required this.reportId});
@@ -277,6 +278,29 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                 if(r['technicians'] != null) ...[
                   const SizedBox(height: 12),
                   technicianCard(r['technicians'])
+                ],
+                if (r['student_id'] == supabase.auth.currentUser!.id) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(child: Text('FM')),
+                      title: const Text('Facilities Maintenance'),
+                      subtitle: const Text('Chat about this report'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => StudentChatPage(
+                              reportId: widget.reportId,
+                              code: r['code'],
+                              title: r['title'],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
                 if(photos.isNotEmpty) ...[
                   const SizedBox(height: 16),

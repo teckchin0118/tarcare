@@ -89,3 +89,10 @@ String initials(String name) {
   final picked = parts.length == 3 ? parts.skip(1) : parts.take(2);
   return picked.map((p) => p[0].toUpperCase()).join();
 }
+
+String formatClock(String iso) {
+  final d = DateTime.parse(iso).toLocal();
+  final hh = d.hour.toString().padLeft(2, '0');
+  final mm = d.minute.toString().padLeft(2, '0');
+  return '$hh:$mm';
+}
