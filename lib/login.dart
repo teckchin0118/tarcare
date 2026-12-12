@@ -142,17 +142,6 @@ class _LoginPageState extends State<LoginPage> {
                       return null;
                     },
                   ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Coming soon'))
-                          );
-                        },
-                        child: const Text('Forgot password?')
-                    ),
-                  ),
                   const SizedBox(height:40),
                   if(errorText != null)
                     Padding(

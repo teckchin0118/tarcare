@@ -267,59 +267,63 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Rewards')),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-        onRefresh: loadRewards,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (errorText != null)
-              Text(errorText!, style: const TextStyle(color: Colors.red)),
-            pointsCard(),
-            sectionTitle('How you earn'),
-            earnRow('+25', 'Verified report'),
-            earnRow('+10', 'Confirm and rate a fix'),
-            earnRow('+5', 'Photo attached'),
-            sectionTitle('Redeem'),
-            if (rewards.isEmpty)
-              const Text('No rewards right now.', style: TextStyle(color: Colors.grey)),
-            ...rewards.map(rewardTile),
-            if (codes.isNotEmpty) ...[
-              sectionTitle('My codes'),
-              for (final c in codes)
+      body: SafeArea(
+        top: false,
+        child: loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+          onRefresh: loadRewards,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (errorText != null)
+                Text(errorText!, style: const TextStyle(color: Colors.red)),
+              pointsCard(),
+              sectionTitle('How you earn'),
+              earnRow('+25', 'Verified report'),
+              earnRow('+10', 'Confirm and rate a fix'),
+              earnRow('+5', 'Photo attached'),
+              sectionTitle('Redeem'),
+              if (rewards.isEmpty)
+                const Text('No rewards right now.', style: TextStyle(color: Colors.grey)),
+              ...rewards.map(rewardTile),
+              if (codes.isNotEmpty) ...[
+                sectionTitle('My codes'),
+                for (final c in codes)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.confirmation_number_outlined),
+                    title: Text(c['rewards']?['name'] ?? 'Reward'),
+                    subtitle: Text(formatDay(c['created_at'])),
+                    trailing: SelectableText(
+                      c['code'],
+                      style: const TextStyle(fontWeight: .bold, letterSpacing: 2),
+                    ),
+                  ),
+              ],
+              sectionTitle('History'),
+              if (history.isEmpty)
+                const Text(
+                  'No points yet. Send a report to earn points.',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              for (final h in history)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.confirmation_number_outlined),
-                  title: Text(c['rewards']?['name'] ?? 'Reward'),
-                  subtitle: Text(formatDay(c['created_at'])),
-                  trailing: SelectableText(
-                    c['code'],
-                    style: const TextStyle(fontWeight: .bold, letterSpacing: 2),
+                  title: Text(historyTitle(h)),
+                  subtitle: Text(formatDay(h['created_at'])),
+                  trailing: Text(
+                    (h['delta'] as int) > 0 ? '+${h['delta']}' : '${h['delta']}',
+                    style: TextStyle(
+                      fontWeight: .bold,
+                      color: (h['delta'] as int) > 0 ? Colors.green.shade700 : Colors.red.shade700,
+                    ),
                   ),
                 ),
+              const SizedBox(height: 16)
             ],
-            sectionTitle('History'),
-            if (history.isEmpty)
-              const Text(
-                'No points yet. Send a report to earn your first 25.',
-                style: TextStyle(color: Colors.grey),
-              ),
-            for (final h in history)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(historyTitle(h)),
-                subtitle: Text(formatDay(h['created_at'])),
-                trailing: Text(
-                  (h['delta'] as int) > 0 ? '+${h['delta']}' : '${h['delta']}',
-                  style: TextStyle(
-                    fontWeight: .bold,
-                    color: (h['delta'] as int) > 0 ? Colors.green.shade700 : Colors.red.shade700,
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );

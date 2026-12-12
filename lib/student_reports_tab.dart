@@ -3,6 +3,8 @@ import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/student_report_detail.dart';
 import 'package:tarcare/report_card.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:tarcare/local_db.dart';
+import 'package:tarcare/draft_sender.dart';
 
 class StudentReportsTab extends StatefulWidget {
   const StudentReportsTab({super.key});
@@ -14,6 +16,8 @@ class StudentReportsTab extends StatefulWidget {
 class _StudentReportsTabState extends State<StudentReportsTab> {
 
   List<Map<String,dynamic>> reports = [];
+  List<Map<String,Object?>> drafts = [];
+  bool sendingDrafts = false;
   String filter = 'all';
   bool loading = true;
   String? errorText;
@@ -25,6 +29,14 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
   }
 
   Future<void> loadReports() async {
+    final myDrafts = await LocalDb.drafts(supabase.auth.currentUser!.id);
+
+    if(mounted) {
+      setState(() {
+        drafts = myDrafts;
+      });
+    }
+
     try {
       final rows = await supabase
           .from('reports')
@@ -45,6 +57,107 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
         loading = false;
       });
     }
+  }
+
+  Future<void> sendDrafts() async {
+    setState(() {
+      sendingDrafts = true;
+    });
+    final sent = await DraftSender.sendAll();
+    if(!mounted) return;
+    setState(() {
+      sendingDrafts = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(sent == 0
+            ? 'Could not send. Check your internet and try again.'
+            : '$sent draft${sent == 1 ? '' : 's'} sent'),
+      ),
+    );
+    loadReports();
+  }
+
+  Future<void> deleteDraft(Map<String,Object?> draft) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this draft?'),
+        content: const Text('It has not been sent, so Facilities will never see it.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if(sure != true) return;
+    await DraftSender.discard(draft['id'] as String);
+    loadReports();
+  }
+
+  Widget draftCard(Map<String,Object?> draft) {
+    final error = draft['last_error'] as String?;
+    return Card(
+      color: Colors.amber.shade50,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: .start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.cloud_off, size: 20, color: Colors.amber.shade800),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Draft saved, not sent yet',
+                    style: TextStyle(fontWeight: .bold),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              error == null
+                  ? "No signal. It will send when you're back online."
+                  : 'Could not send: $error',
+              style: TextStyle(
+                fontSize: 12,
+                color: error == null ? Colors.black54 : Colors.red.shade700,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(draft['title'] as String, style: const TextStyle(fontWeight: .w600)),
+            Text(draft['location'] as String, style: const TextStyle(color: Colors.grey)),
+            Text(
+              'Saved ${formatTime(draft['created_at'] as String)}',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            Row(
+              mainAxisAlignment: .end,
+              children: [
+                TextButton(
+                  onPressed: sendingDrafts ? null : () => deleteDraft(draft),
+                  child: const Text('Delete'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  onPressed: sendingDrafts ? null : sendDrafts,
+                  child: Text(sendingDrafts ? 'Sending...' : 'Send now'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
   
   List<Map<String,dynamic>> get shownReports {
@@ -77,6 +190,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
                   style: const TextStyle(color: Colors.grey),
                 ),
                 const SizedBox(height: 12),
+                ...drafts.map(draftCard),
                 Wrap(
                   spacing: 8,
                   children: [

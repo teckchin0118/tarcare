@@ -4,6 +4,7 @@ import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/student_report_location.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'package:tarcare/local_db.dart';
 
 class StudentNewReportPage extends StatefulWidget {
   const StudentNewReportPage({super.key});
@@ -41,13 +42,21 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
   Future<void> loadCategories() async {
     try {
       final rows = await supabase.from('categories').select().order('id');
+      await LocalDb.saveCache('categories', rows);
+      if (!mounted) return;
       setState(() {
         categories = rows;
         loading = false;
       });
     } catch (e) {
+      final cached = await LocalDb.readCache('categories');
+      if (!mounted) return;
       setState(() {
-        errorText = 'Cannot load categories. Check your internet.';
+        if (cached != null) {
+          categories = LocalDb.asRows(cached.data);
+        } else {
+          errorText = 'Cannot load categories. Check your internet.';
+        }
         loading = false;
       });
     }

@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/student_report_sent.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:tarcare/local_db.dart';
+import 'package:tarcare/draft_sender.dart';
 
 class StudentReportLocationPage extends StatefulWidget {
   const StudentReportLocationPage({
@@ -86,13 +88,21 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
           .order('block')
           .order('level')
           .order('room');
+      await LocalDb.saveCache('rooms', rows);
+      if (!mounted) return;
       setState(() {
         rooms = rows;
         loading = false;
       });
     } catch (e) {
+      final cached = await LocalDb.readCache('rooms');
+      if (!mounted) return;
       setState(() {
-        errorText = 'Cannot load locations. Check your internet.';
+        if (cached != null) {
+          rooms = LocalDb.asRows(cached.data);
+        } else {
+          errorText = 'Cannot load locations. Check your internet.';
+        }
         loading = false;
       });
     }
@@ -158,31 +168,24 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
       errorText = null;
     });
 
+    Map<String, Object?>? draft;
     try {
-      final paths = <String>[];
-      final folder =
-          '${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}';
-      for (var i = 0; i < widget.photos.length; i++) {
-        final bytes = await widget.photos[i].readAsBytes();
-        final path = '$folder/$i.jpg';
-        await supabase.storage.from('report-photos').uploadBinary(
-          path,
-          bytes,
-          fileOptions: const FileOptions(contentType: 'image/jpeg'),
-        );
-        paths.add(path);
+      draft = await DraftSender.saveDraft(
+        categoryId: widget.categoryId,
+        severity: widget.severity,
+        title: widget.title,
+        description: widget.description,
+        roomId: selectedRoom!['id'],
+        location: locationText(selectedRoom!),
+        photos: widget.photos,
+      );
+
+      if (!await DraftSender.isOnline()) {
+        showDraftSaved();
+        return;
       }
 
-      final report = await supabase.rpc(
-        'submit_report',
-        params: {
-          'p_category_id': widget.categoryId,
-          'p_title': widget.title,
-          'p_description': widget.description,
-          'p_room_id': selectedRoom!['id'],
-          'p_photo_paths': paths,
-        },
-      );
+      final report = await DraftSender.send(draft);
 
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
@@ -198,18 +201,19 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
         ),
             (route) => route.isFirst,
       );
-    } on StorageException catch (e) {
-      setState(() {
-        errorText = 'Photo upload failed: ${e.message}. Please try again.';
-      });
     } on PostgrestException catch (e) {
+      if (draft != null) await DraftSender.discard(draft['id'] as String);
       setState(() {
         errorText = e.message;
       });
     } catch (e) {
-      setState(() {
-        errorText = 'Cannot submit. Check your internet.';
-      });
+      if (draft == null) {
+        setState(() {
+          errorText = 'Cannot save the report on this phone. Please try again.';
+        });
+      } else {
+        showDraftSaved();
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -217,6 +221,16 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
         });
       }
     }
+  }
+
+  void showDraftSaved() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Draft saved, not sent yet. It will send when you're back online."),
+      ),
+    );
+    Navigator.popUntil(context, (route) => route.isFirst);
   }
 
   @override

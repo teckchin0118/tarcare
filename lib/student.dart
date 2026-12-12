@@ -6,6 +6,8 @@ import 'package:tarcare/student_profile_tab.dart';
 import 'package:tarcare/student_new_report.dart';
 import 'dart:async';
 import 'package:tarcare/supabase_config.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:tarcare/draft_sender.dart';
 
 class StudentPage extends StatefulWidget {
   const StudentPage({super.key});
@@ -20,8 +22,9 @@ class _StudentPageState extends State<StudentPage> {
   int reportsVersion = 0;
   int homeVersion = 0;
   int profileVersion = 0;
-  StreamSubscription<List<Map<String, dynamic>>>? alertsSub;
   int unreadCount = 0;
+  StreamSubscription<List<Map<String, dynamic>>>? alertsSub;
+  StreamSubscription<List<ConnectivityResult>>? networkSub;
 
   @override
   void initState() {
@@ -36,10 +39,31 @@ class _StudentPageState extends State<StudentPage> {
         unreadCount = rows.where((n) => n['is_read'] == false).length;
       });
     });
+
+    sendDrafts();
+    networkSub = Connectivity().onConnectivityChanged.listen((results) async {
+      if (results.any((r) => r != ConnectivityResult.none)) {
+        await Future.delayed(const Duration(seconds: 3));
+        sendDrafts();
+      }
+    });
+  }
+
+  Future<void> sendDrafts() async {
+    final sent = await DraftSender.sendAll();
+    if (!mounted || sent == 0) return;
+    setState(() {
+      reportsVersion++;
+      homeVersion++;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Back online: $sent draft${sent == 1 ? '' : 's'} sent')),
+    );
   }
 
   @override
   void dispose() {
+    networkSub?.cancel();
     alertsSub?.cancel();
     super.dispose();
   }
