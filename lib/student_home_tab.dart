@@ -3,6 +3,7 @@ import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/report_card.dart';
 import 'package:tarcare/student_report_detail.dart';
+import 'package:tarcare/student_rewards.dart';
 
 class StudentHomeTab extends StatefulWidget {
   const StudentHomeTab({super.key});
@@ -62,6 +63,14 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
         loading = false;
       });
     }
+  }
+
+  Future<void> openRewards() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const StudentRewardsPage()),
+    );
+    loadHome();
   }
 
   String get greeting {
@@ -154,19 +163,23 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
                             ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.amber.shade100,
-                            borderRadius: .circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: .min,
-                            children: [
-                              Icon(Icons.stars, size: 18, color: Colors.amber.shade800),
-                              const SizedBox(width: 4),
-                              Text('$points', style: const TextStyle(fontWeight: .bold)),
-                            ],
+                        InkWell(
+                          borderRadius: .circular(20),
+                          onTap: openRewards,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade100,
+                              borderRadius: .circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: .min,
+                              children: [
+                                Icon(Icons.stars, size: 18, color: Colors.amber.shade800),
+                                const SizedBox(width: 4),
+                                Text(formatPoints(points), style: const TextStyle(fontWeight: .bold)),
+                              ],
+                            ),
                           ),
                         ),
                       ],

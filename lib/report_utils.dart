@@ -140,3 +140,29 @@ String chatListTime(String iso) {
   if (label == 'Today') return formatClock(iso);
   return label;
 }
+
+String formatPoints(int points) {
+  final text = points.abs().toString();
+  final out = StringBuffer();
+  for (var i = 0; i < text.length; i++) {
+    if (i > 0 && (text.length - i) % 3 == 0) out.write(',');
+    out.write(text[i]);
+  }
+  return points < 0 ? '-$out' : out.toString();
+}
+
+String shortPoints(int points) {
+  if (points < 1000) return '$points';
+  return '${(points / 1000).toStringAsFixed(1)}k';
+}
+
+const levelNames = ['Bronze', 'Silver', 'Gold', 'Platinum'];
+const levelStarts = [0, 500, 1500, 3000];
+
+int levelIndex(int earned) {
+  var index = 0;
+  for (var i = 0; i < levelStarts.length; i++) {
+    if (earned >= levelStarts[i]) index = i;
+  }
+  return index;
+}

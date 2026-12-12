@@ -19,6 +19,7 @@ class _StudentPageState extends State<StudentPage> {
   int currentIndex = 0;
   int reportsVersion = 0;
   int homeVersion = 0;
+  int profileVersion = 0;
   StreamSubscription<List<Map<String, dynamic>>>? alertsSub;
   int unreadCount = 0;
 
@@ -58,7 +59,15 @@ class _StudentPageState extends State<StudentPage> {
       StudentReportsTab(key: ValueKey(reportsVersion)),
       const SizedBox(),
       const StudentAlertsTab(),
-      const StudentProfileTab()
+      StudentProfileTab(
+        key: ValueKey('profile-$profileVersion'),
+        onSeeAllReports: () {
+          setState(() {
+            reportsVersion++;
+            currentIndex = 1;
+          });
+        },
+      )
     ];
 
     return Scaffold(
@@ -88,6 +97,9 @@ class _StudentPageState extends State<StudentPage> {
             }
             if(index == 1) {
               reportsVersion++;
+            }
+            if(index == 4) {
+              profileVersion++;
             }
             currentIndex = index;
           });

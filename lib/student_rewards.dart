@@ -1,0 +1,327 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tarcare/supabase_config.dart';
+import 'package:tarcare/report_utils.dart';
+
+class StudentRewardsPage extends StatefulWidget {
+  const StudentRewardsPage({super.key});
+
+  @override
+  State<StudentRewardsPage> createState() => _StudentRewardsPageState();
+}
+
+class _StudentRewardsPageState extends State<StudentRewardsPage> {
+
+  int points = 0;
+  List<Map<String, dynamic>> history = [];
+  List<Map<String, dynamic>> rewards = [];
+  List<Map<String, dynamic>> codes = [];
+  bool loading = true;
+  bool redeeming = false;
+  String? errorText;
+  String get myId => supabase.auth.currentUser!.id;
+
+  @override
+  void initState() {
+    super.initState();
+    loadRewards();
+  }
+
+  Future<void> loadRewards() async {
+    try {
+      final profile = await supabase
+          .from('profiles')
+          .select('points')
+          .eq('id', myId)
+          .single();
+
+      final ledger = await supabase
+          .from('points_ledger')
+          .select('delta, reason, created_at, reports(code)')
+          .eq('user_id', myId)
+          .order('created_at', ascending: false);
+
+      final rewardRows = await supabase
+          .from('rewards')
+          .select('id, name, cost')
+          .eq('active', true)
+          .order('cost');
+
+      final codeRows = await supabase
+          .from('redemptions')
+          .select('code, created_at, rewards(name)')
+          .eq('user_id', myId)
+          .order('created_at', ascending: false);
+
+      if (!mounted) return;
+      setState(() {
+        points = profile['points'] ?? 0;
+        history = ledger;
+        rewards = rewardRows;
+        codes = codeRows;
+        loading = false;
+        errorText = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        errorText = 'Cannot load rewards. Pull down to try again.';
+        loading = false;
+      });
+    }
+  }
+
+  int get earned {
+    var total = 0;
+    for (final h in history) {
+      final delta = h['delta'] as int;
+      if (delta > 0) total += delta;
+    }
+    return total;
+  }
+
+  String historyTitle(Map<String, dynamic> h) {
+    final String code = h['reports']?['code'] ?? 'report';
+    switch (h['reason']) {
+      case 'verified':
+        return '$code verified';
+      case 'photo_bonus':
+        return 'Photo bonus, $code';
+      case 'confirmed_fix':
+        return 'Confirmed $code';
+      case 'redeem':
+        return 'Redeemed a reward';
+      default:
+        return h['reason'];
+    }
+  }
+
+  Future<void> redeem(Map<String, dynamic> reward) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Redeem ${reward['name']}?'),
+        content: Text('This uses ${formatPoints(reward['cost'])} of your ${formatPoints(points)} points.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Redeem'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+
+    setState(() {
+      redeeming = true;
+    });
+
+    try {
+      final result = await supabase.rpc(
+        'redeem_reward',
+        params: {'p_reward_id': reward['id']},
+      );
+      await loadRewards();
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Redeemed!'),
+          content: Column(
+            mainAxisSize: .min,
+            children: [
+              Text('Show this code at the counter for ${result['reward']}:'),
+              const SizedBox(height: 16),
+              SelectableText(
+                result['code'],
+                style: const TextStyle(fontSize: 28, fontWeight: .bold, letterSpacing: 4),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'You can find it again under "My codes".',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
+    } on PostgrestException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cannot redeem. Check your internet.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          redeeming = false;
+        });
+      }
+    }
+  }
+
+  Widget sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 8),
+      child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: .bold)),
+    );
+  }
+
+  Widget pointsCard() {
+    final level = levelIndex(earned);
+    final isTop = level == levelStarts.length - 1;
+    final start = levelStarts[level];
+    final next = isTop ? start : levelStarts[level + 1];
+    final progress = isTop ? 1.0 : (earned - start) / (next - start);
+
+    return Card(
+      color: Colors.amber.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: .start,
+          children: [
+            const Text('Your points', style: TextStyle(color: Colors.black54)),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(Icons.stars, color: Colors.amber.shade800, size: 32),
+                const SizedBox(width: 8),
+                Text(
+                  formatPoints(points),
+                  style: const TextStyle(fontSize: 34, fontWeight: .bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Campus Guardian, ${levelNames[level]}',
+              style: const TextStyle(fontWeight: .w600),
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: .circular(8),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 8,
+                color: Colors.amber.shade700,
+                backgroundColor: Colors.amber.shade100,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isTop
+                  ? 'Top level reached. Thank you!'
+                  : '${formatPoints(next - earned)} points to ${levelNames[level + 1]}',
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget earnRow(String plus, String label) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: CircleAvatar(
+        backgroundColor: Colors.green.shade50,
+        child: Text(
+          plus,
+          style: TextStyle(color: Colors.green.shade700, fontWeight: .bold, fontSize: 13),
+        ),
+      ),
+      title: Text(label),
+    );
+  }
+
+  Widget rewardTile(Map<String, dynamic> reward) {
+    final cost = reward['cost'] as int;
+    final enough = points >= cost;
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.card_giftcard),
+        title: Text(reward['name']),
+        subtitle: Text('${formatPoints(cost)} points'),
+        trailing: FilledButton(
+          onPressed: enough && !redeeming ? () => redeem(reward) : null,
+          child: Text(enough ? 'Redeem' : 'Need ${formatPoints(cost - points)}'),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Rewards')),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+        onRefresh: loadRewards,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (errorText != null)
+              Text(errorText!, style: const TextStyle(color: Colors.red)),
+            pointsCard(),
+            sectionTitle('How you earn'),
+            earnRow('+25', 'Verified report'),
+            earnRow('+10', 'Confirm and rate a fix'),
+            earnRow('+5', 'Photo attached'),
+            sectionTitle('Redeem'),
+            if (rewards.isEmpty)
+              const Text('No rewards right now.', style: TextStyle(color: Colors.grey)),
+            ...rewards.map(rewardTile),
+            if (codes.isNotEmpty) ...[
+              sectionTitle('My codes'),
+              for (final c in codes)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.confirmation_number_outlined),
+                  title: Text(c['rewards']?['name'] ?? 'Reward'),
+                  subtitle: Text(formatDay(c['created_at'])),
+                  trailing: SelectableText(
+                    c['code'],
+                    style: const TextStyle(fontWeight: .bold, letterSpacing: 2),
+                  ),
+                ),
+            ],
+            sectionTitle('History'),
+            if (history.isEmpty)
+              const Text(
+                'No points yet. Send a report to earn your first 25.',
+                style: TextStyle(color: Colors.grey),
+              ),
+            for (final h in history)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(historyTitle(h)),
+                subtitle: Text(formatDay(h['created_at'])),
+                trailing: Text(
+                  (h['delta'] as int) > 0 ? '+${h['delta']}' : '${h['delta']}',
+                  style: TextStyle(
+                    fontWeight: .bold,
+                    color: (h['delta'] as int) > 0 ? Colors.green.shade700 : Colors.red.shade700,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
