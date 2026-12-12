@@ -44,7 +44,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if(!agreed) {
       setState(() {
-        errorText = 'Please agree to the campus reporting suidelines';
+        errorText = 'Please agree to the campus reporting guidelines';
       });
       return;
     }
