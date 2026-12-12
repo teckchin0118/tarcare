@@ -28,7 +28,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
     try {
       final rows = await supabase
           .from('reports')
-          .select('id, code, title, severity, status, created_at, rooms(block, level, room)')
+          .select('id, code, title, severity, status, created_at, rooms(block, level, room), ratings(stars)')
           .eq('student_id', supabase.auth.currentUser!.id)
           .order('created_at', ascending: false);
 

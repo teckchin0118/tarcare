@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/chat_page.dart';
+import 'package:tarcare/admin_new_chat.dart';
 
 class AdminChatsTab extends StatefulWidget {
   const AdminChatsTab({super.key});
@@ -208,46 +209,62 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
 
     final list = threads;
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Search student, report or message',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.grey.shade100,
-              contentPadding: const EdgeInsets.symmetric(vertical: 0),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(24),
-                borderSide: BorderSide.none,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'New chat',
+        backgroundColor: accentColor,
+        foregroundColor: Colors.white,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AdminNewChatPage()),
+          );
+        },
+        child: const Icon(Icons.chat),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: TextField(
+              decoration: InputDecoration(
+                hintText: 'Search student, report or message',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
               ),
+              onChanged: (value) => setState(() => query = value),
             ),
-            onChanged: (value) => setState(() => query = value),
           ),
-        ),
-        Expanded(
-          child: list.isEmpty
-              ? const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'No chats yet. Students can message Facilities from their report, '
-                    'or open a report and tap the chat button to start one.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey),
+          Expanded(
+            child: list.isEmpty
+                ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'No chats yet. Tap the chat button below to message a student '
+                      'about one of their reports.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey),
+                ),
               ),
+            )
+                : ListView.separated(
+              padding: const EdgeInsets.only(bottom: 88),
+              itemCount: list.length,
+              separatorBuilder: (context, i) =>
+              const Divider(height: 1, indent: 80),
+              itemBuilder: (context, i) => threadTile(list[i]),
             ),
-          )
-              : ListView.separated(
-            itemCount: list.length,
-            separatorBuilder: (context, i) =>
-            const Divider(height: 1, indent: 80),
-            itemBuilder: (context, i) => threadTile(list[i]),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

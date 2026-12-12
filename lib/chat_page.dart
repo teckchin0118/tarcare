@@ -28,7 +28,7 @@ class _ChatPageState extends State<ChatPage> {
   static const myBubbleColor = Color(0xFFDCF8C6);
   static const dayChipColor = Color(0xFFE1F2FB);
 
-  final messageController = TextEditingController();
+  final messageCtrl = TextEditingController();
 
   late final Stream<List<Map<String, dynamic>>> messagesStream;
   bool sending = false;
@@ -46,12 +46,12 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
-    messageController.dispose();
+    messageCtrl.dispose();
     super.dispose();
   }
 
   Future<void> send() async {
-    final text = messageController.text.trim();
+    final text = messageCtrl.text.trim();
     if (text.isEmpty) return;
 
     setState(() {
@@ -63,7 +63,7 @@ class _ChatPageState extends State<ChatPage> {
         'report_id': widget.reportId,
         'body': text,
       });
-      messageController.clear();
+      messageCtrl.clear();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -152,7 +152,7 @@ class _ChatPageState extends State<ChatPage> {
                     borderRadius: .circular(24),
                   ),
                   child: TextField(
-                    controller: messageController,
+                    controller: messageCtrl,
                     minLines: 1,
                     maxLines: 5,
                     textInputAction: TextInputAction.send,

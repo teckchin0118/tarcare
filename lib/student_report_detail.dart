@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/student_chat.dart';
+import 'package:tarcare/student_confirm_fix.dart';
 
 class StudentReportDetailPage extends StatefulWidget {
   const StudentReportDetailPage({super.key, required this.reportId});
@@ -17,6 +18,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
   Map<String,dynamic>? report;
   List<Map<String,dynamic>> history = [];
   List<Map<String,dynamic>> photos = [];
+  Map<String,dynamic>? rating;
   bool loading = true;
   String? errorText;
 
@@ -46,11 +48,18 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
           .eq('report_id', widget.reportId)
           .order('created_at');
 
+      final myRating = await supabase
+          .from('ratings')
+          .select('stars, comment')
+          .eq('report_id', widget.reportId)
+          .maybeSingle();
+
       if(!mounted) return;
       setState(() {
         report = row;
         history = steps;
         photos = pics;
+        rating = myRating;
         loading = false;
         errorText = null;
       });
@@ -71,12 +80,23 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
   }
 
   Map<String,dynamic>? historyFor(String status) {
+    Map<String,dynamic>? found;
     for(final h in history) {
       if(h['status'] == status) {
-        return h;
+        found = h;
       }
     }
-    return null;
+    return found;
+  }
+
+  Future<void> openConfirm(Map<String, dynamic> r) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StudentConfirmFixPage(report: r, photos: photos),
+      ),
+    );
+    loadReport();
   }
 
   String stepTitle(String status) {
@@ -220,8 +240,10 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
       if((entry['note'] ?? '').toString().isNotEmpty) {
         lines.add(entry['note']);
       }
-      if(status == 'fixed') {
-        lines.add('Waiting for your confirmation');
+      if (status == 'fixed') {
+        lines.add(rating == null
+            ? 'Waiting for confirmation'
+            : 'Confirmed, ${rating!['stars']} stars');
       }
     }
 
@@ -286,6 +308,33 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                 Text(errorText!, style: const TextStyle(color: Colors.red)),
               if(r != null) ...[
                 infoCard(r),
+                if (r['status'] == 'fixed' &&
+                    r['student_id'] == supabase.auth.currentUser!.id &&
+                    rating == null) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    color: Colors.green.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: .stretch,
+                        children: [
+                          const Text(
+                            'This report is fixed. Is it really fixed?',
+                            style: TextStyle(fontWeight: .bold),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text('Confirm and rate the repair to collect +10 points.'),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: () => openConfirm(r),
+                            child: const Text('Confirm fix'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 if(r['technicians'] != null) ...[
                   const SizedBox(height: 12),
                   technicianCard(r['technicians'])

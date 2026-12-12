@@ -22,6 +22,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
   List<Map<String, dynamic>> history = [];
   Map<String, dynamic>? rating;
   int studentReportCount = 0;
+  int? verifiedPercent;
 
   bool loading = true;
   bool saving = false;
@@ -77,8 +78,16 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
 
       final studentReports = await supabase
           .from('reports')
-          .select('id')
+          .select('status')
           .eq('student_id', row['student_id']);
+
+      final approved = studentReports
+          .where((s) => s['status'] != 'submitted' && s['status'] != 'rejected')
+          .length;
+
+      final rejected = studentReports.where((s) => s['status'] == 'rejected').length;
+
+      final decided = approved + rejected;
 
       if (!mounted) return;
       setState(() {
@@ -88,6 +97,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
         history = steps;
         rating = myRating;
         studentReportCount = studentReports.length;
+        verifiedPercent = decided == 0 ? null : (approved * 100 / decided).round();
         severity = row['severity'];
         technicianId = row['technician_id'];
         loading = false;
@@ -183,6 +193,17 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     await runAction(
           () => updateReport(withNote({'status': 'repairing'})),
       'Status updated to Repairing',
+    );
+  }
+
+  Future<void> reopenRepair() async {
+    if (noteController.text.trim().isEmpty) {
+      showMessage('Write why the repair is reopened, so the student knows.');
+      return;
+    }
+    await runAction(
+          () => updateReport(withNote({'status': 'repairing'})),
+      'Repair reopened. Upload a new proof photo when it is fixed.',
     );
   }
 
@@ -358,7 +379,11 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
         leading: CircleAvatar(child: Text(initials(name))),
         title: Text(name),
         subtitle: Text(
-          '$studentId  ·  $studentReportCount report${studentReportCount == 1 ? '' : 's'}',
+          [
+            studentId,
+            '$studentReportCount report${studentReportCount == 1 ? '' : 's'}',
+            if (verifiedPercent != null) '$verifiedPercent% verified',
+          ].where((s) => s.isNotEmpty).join('  ·  '),
         ),
         trailing: IconButton(
           tooltip: 'Chat with student',
@@ -525,24 +550,22 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
             Wrap(spacing: 8, runSpacing: 8, children: fixedProofs.map(photoThumb).toList()),
           ],
           sectionTitle('Student confirmation'),
-          if (rating == null)
-            const Text('Waiting for the student to confirm the fix.',
-                style: TextStyle(color: Colors.grey))
-          else ...[
-            Row(
-              children: [
-                for (var i = 1; i <= 5; i++)
-                  Icon(
-                    i <= (rating!['stars'] as int) ? Icons.star : Icons.star_border,
-                    color: Colors.amber,
-                  ),
-              ],
+          if (rating == null) ...[
+            const Text(
+                  'Waiting for the student to confirm the fix. '
+                  'If they say it is still broken, reopen the repair.',
+              style: TextStyle(color: Colors.grey),
             ),
-            if ((rating!['comment'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(rating!['comment']),
-            ],
-          ],
+            const SizedBox(height: 16),
+            noteField('Why reopen? (sent to the student)'),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: saving ? null : reopenRepair,
+              icon: const Icon(Icons.replay),
+              label: const Text('Reopen repair'),
+            ),
+          ] else
+            ratingView(),
         ];
 
       case 'rejected':
@@ -561,6 +584,54 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       default:
         return [];
     }
+  }
+
+  Widget ratingView() {
+    final stars = rating!['stars'] as int;
+    final String comment = (rating!['comment'] ?? '').toString();
+
+    var tags = <String>[];
+    var words = comment;
+    final match = RegExp(r'^\[(.*?)\]\s*(.*)$', dotAll: true).firstMatch(comment);
+    if (match != null) {
+      tags = match.group(1)!.split(', ').where((t) => t.isNotEmpty).toList();
+      words = match.group(2)!;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (var i = 1; i <= 5; i++)
+              Icon(
+                i <= stars ? Icons.star : Icons.star_border,
+                color: Colors.amber,
+              ),
+            const SizedBox(width: 8),
+            Text('$stars / 5', style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        if (tags.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in tags)
+                Chip(
+                  label: Text(t, style: const TextStyle(fontSize: 12)),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+        ],
+        if (words.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('"$words"'),
+        ],
+      ],
+    );
   }
 
   Widget historySection() {

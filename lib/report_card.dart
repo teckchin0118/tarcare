@@ -10,6 +10,11 @@ class ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final room = report['rooms'];
+    final needsConfirm = report['status'] == 'fixed' &&
+        report.containsKey('ratings') &&
+        report['ratings'] == null;
+    final label = needsConfirm ? 'Fixed, confirm it' : statusLabel(report['status']);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -42,7 +47,7 @@ class ReportCard extends StatelessWidget {
                       borderRadius: .circular(20),
                     ),
                     child: Text(
-                      statusLabel(report['status']),
+                      label,
                       style: TextStyle(
                         color: statusColor(report['status']),
                         fontSize: 12,

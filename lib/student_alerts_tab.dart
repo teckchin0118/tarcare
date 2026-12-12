@@ -112,7 +112,19 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
             fontWeight: unread ? .bold : .normal,
           ),
         ),
-        subtitle: Text(alert['body'] ?? ''),
+        subtitle: Column(
+          crossAxisAlignment: .start,
+          children: [
+            Text(alert['body'] ?? ''),
+            if ((alert['title'] as String).endsWith('Fixed, please confirm')) ...[
+              const SizedBox(height: 6),
+              FilledButton.tonal(
+                onPressed: () => openAlert(alert),
+                child: const Text('Confirm fix'),
+              ),
+            ],
+          ],
+        ),
         trailing: Text(
           timeAgo(alert['created_at']),
           style: const TextStyle(fontSize: 12, color: Colors.grey),
