@@ -32,7 +32,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
     try {
       final row = await supabase
           .from('reports')
-          .select('*, rooms(block, level, room), categories(name), technicians(name, phone)')
+          .select('*, rooms(block, level, room), categories(name), technicians(name, phone, specialty)')
           .eq('id', widget.reportId)
           .single();
 
@@ -170,11 +170,16 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
 
   Widget technicianCard(Map<String,dynamic> t) {
     final String name = t['name'];
+    final String specialty = (t['specialty'] ?? '').toString();
+    final String role = specialty.isEmpty
+        ? 'Technician, Facilities Dept.'
+        : '$specialty technician, Facilities Dept.';
     return Card(
       child: ListTile(
-        leading: CircleAvatar(child: Text(name.isEmpty ? '?' : name[0])),
+        leading: CircleAvatar(child: Text(initials(name))),
         title: Text(name),
-        subtitle: Text(t['phone'] ?? 'Facilities Dept.'),
+        subtitle: Text(t['phone'] == null ? role : '$role\n${t['phone']}'),
+        isThreeLine: t['phone'] != null,
       ),
     );
   }

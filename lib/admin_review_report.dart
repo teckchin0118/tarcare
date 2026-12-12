@@ -18,6 +18,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
 
   Map<String, dynamic>? report;
   List<Map<String, dynamic>> technicians = [];
+  Map<int,int> jobCount = {};
   List<Map<String, dynamic>> photos = [];
   List<Map<String, dynamic>> history = [];
   Map<String, dynamic>? rating;
@@ -48,15 +49,27 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     try {
       final row = await supabase
           .from('reports')
-          .select('*, rooms(block, level, room), categories(name), technicians(id, name, phone), profiles(full_name, student_id)')
+          .select('*, rooms(block, level, room), categories(name), technicians(id, name, phone, specialty), profiles(full_name, student_id)')
           .eq('id', widget.reportId)
           .single();
 
       final techs = await supabase
           .from('technicians')
-          .select('id, name, phone')
+          .select('id, name, phone, specialty')
           .eq('active', true)
           .order('name');
+
+      final busy = await supabase
+          .from('reports')
+          .select('technician_id')
+          .inFilter('status', ['assigned', 'repairing']);
+
+      final counts = <int, int>{};
+      for (final b in busy) {
+        final id = b['technician_id'];
+        if (id == null) continue;
+        counts[id] = (counts[id] ?? 0) + 1;
+      }
 
       final pics = await supabase
           .from('report_photos')
@@ -93,6 +106,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       setState(() {
         report = row;
         technicians = techs;
+        jobCount = counts;
         photos = pics;
         history = steps;
         rating = myRating;
@@ -394,6 +408,24 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     );
   }
 
+  String techTitle(Map<String, dynamic> t) {
+    final String specialty = (t['specialty'] ?? '').toString();
+    return specialty.isEmpty ? t['name'] : '${t['name']}, $specialty';
+  }
+
+  Widget availability(int techId) {
+    final jobs = jobCount[techId] ?? 0;
+    final free = jobs == 0;
+    return Text(
+      free ? 'Available' : '$jobs job${jobs == 1 ? '' : 's'}',
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: free ? Colors.green.shade700 : Colors.orange.shade800,
+      ),
+    );
+  }
+
   Widget technicianDropdown() {
     return DropdownButtonFormField<int>(
       key: ValueKey('tech-${report?['status']}'),
@@ -402,12 +434,23 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
         labelText: 'Assign technician',
         border: OutlineInputBorder(),
       ),
-      items: technicians
-          .map((t) => DropdownMenuItem<int>(
+      isExpanded: true,
+      items: technicians.map((t) => DropdownMenuItem<int>(
         value: t['id'] as int,
-        child: Text(t['name']),
-      ))
-          .toList(),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 14,
+              child: Text(initials(t['name']), style: const TextStyle(fontSize: 11)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(techTitle(t), overflow: TextOverflow.ellipsis),
+            ),
+            availability(t['id'] as int),
+          ],
+        ),
+      )).toList(),
       onChanged: saving ? null : (value) => setState(() => technicianId = value),
     );
   }
@@ -696,9 +739,10 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
               if (r['technicians'] != null)
                 Card(
                   child: ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.build)),
-                    title: Text(r['technicians']['name']),
+                    leading: CircleAvatar(child: Text(initials(r['technicians']['name']))),
+                    title: Text(techTitle(r['technicians'])),
                     subtitle: Text(r['technicians']['phone'] ?? 'Technician'),
+                    trailing: availability(r['technicians']['id'] as int),
                   ),
                 ),
               ...actionSection(r),
