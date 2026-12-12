@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:tarcare/admin_review_report.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:tarcare/local_db.dart';
+import 'package:tarcare/offline_banner.dart';
 
 class AdminReportsTab extends StatefulWidget {
   const AdminReportsTab({super.key});
@@ -26,6 +28,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
   String query = '';
   bool loading = true;
   String? errorText;
+  DateTime? offlineSince;
 
   @override
   void initState() {
@@ -40,16 +43,26 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
           .select('id, code, title, severity, status, created_at, rooms(block, level, room), profiles(full_name, student_id)')
           .order('created_at', ascending: true);
 
+      await LocalDb.saveCache('admin_reports', rows);
+
       if (!mounted) return;
       setState(() {
         reports = rows;
+        offlineSince = null;
         loading = false;
         errorText = null;
       });
     } catch (e) {
+      final cached = await LocalDb.readCache('admin_reports');
       if (!mounted) return;
       setState(() {
-        errorText = 'Cannot load reports. Pull down to try again.';
+        if (cached != null) {
+          reports = LocalDb.asRows(cached.data);
+          offlineSince = cached.savedAt;
+          errorText = null;
+        } else {
+          errorText = 'Cannot load reports. Pull down to try again.';
+        }
         loading = false;
       });
     }
@@ -195,6 +208,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               children: [
+                if (offlineSince != null) OfflineBanner(savedAt: offlineSince!),
                 if (errorText != null)
                   Text(errorText!, style: const TextStyle(color: Colors.red)),
                 if (errorText == null && list.isEmpty)

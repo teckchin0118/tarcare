@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:tarcare/admin_review_report.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:tarcare/local_db.dart';
+import 'package:tarcare/offline_banner.dart';
 
 class AdminDashboardTab extends StatefulWidget {
   const AdminDashboardTab({super.key, this.onSeeAll});
@@ -18,6 +20,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
   String adminName = '';
   bool loading = true;
   String? errorText;
+  DateTime? offlineSince;
 
   @override
   void initState() {
@@ -40,18 +43,35 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
 
       final stars = await supabase.from('ratings').select('stars');
 
+      await LocalDb.saveCache('admin_dashboard', {
+        'adminName': profile['full_name'] ?? '',
+        'reports': rows,
+        'ratings': stars,
+      });
+
       if (!mounted) return;
       setState(() {
         adminName = profile['full_name'] ?? '';
         reports = rows;
         ratings = stars;
+        offlineSince = null;
         loading = false;
         errorText = null;
       });
     } catch (e) {
+      final cached = await LocalDb.readCache('admin_dashboard');
       if (!mounted) return;
       setState(() {
-        errorText = 'Cannot load the dashboard. Pull down to try again.';
+        if (cached != null) {
+          final data = Map<String, dynamic>.from(cached.data);
+          adminName = data['adminName'] ?? '';
+          reports = LocalDb.asRows(data['reports']);
+          ratings = LocalDb.asRows(data['ratings']);
+          offlineSince = cached.savedAt;
+          errorText = null;
+        } else {
+          errorText = 'Cannot load the dashboard. Pull down to try again.';
+        }
         loading = false;
       });
     }
@@ -189,6 +209,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
+          if (offlineSince != null) OfflineBanner(savedAt: offlineSince!),
           if (errorText != null)
             Text(errorText!, style: const TextStyle(color: Colors.red)),
           Row(

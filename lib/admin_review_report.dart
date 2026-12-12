@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/chat_page.dart';
+import 'package:tarcare/local_db.dart';
+import 'package:tarcare/offline_banner.dart';
 
 class AdminReviewReportPage extends StatefulWidget {
   const AdminReviewReportPage({super.key, required this.reportId});
@@ -24,6 +26,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
   Map<String, dynamic>? rating;
   int studentReportCount = 0;
   int? verifiedPercent;
+  DateTime? offlineSince;
 
   bool loading = true;
   bool saving = false;
@@ -46,6 +49,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
   }
 
   Future<void> loadReport() async {
+    final cacheKey = 'admin_report_${widget.reportId}';
     try {
       final row = await supabase
           .from('reports')
@@ -97,33 +101,56 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       final approved = studentReports
           .where((s) => s['status'] != 'submitted' && s['status'] != 'rejected')
           .length;
-
       final rejected = studentReports.where((s) => s['status'] == 'rejected').length;
-
       final decided = approved + rejected;
 
+      final data = <String, dynamic>{
+        'report': row,
+        'technicians': techs,
+        'jobCount': counts.map((k, v) => MapEntry('$k', v)),
+        'photos': pics,
+        'history': steps,
+        'rating': myRating,
+        'studentReportCount': studentReports.length,
+        'verifiedPercent': decided == 0 ? null : (approved * 100 / decided).round(),
+      };
+      await LocalDb.saveCache(cacheKey, data);
+
       if (!mounted) return;
-      setState(() {
-        report = row;
-        technicians = techs;
-        jobCount = counts;
-        photos = pics;
-        history = steps;
-        rating = myRating;
-        studentReportCount = studentReports.length;
-        verifiedPercent = decided == 0 ? null : (approved * 100 / decided).round();
-        severity = row['severity'];
-        technicianId = row['technician_id'];
-        loading = false;
-        errorText = null;
-      });
+      offlineSince = null;
+      applyData(data);
     } catch (e) {
+      final cached = await LocalDb.readCache(cacheKey);
       if (!mounted) return;
-      setState(() {
-        errorText = 'Cannot load this report. Pull down to try again.';
-        loading = false;
-      });
+      if (cached != null) {
+        offlineSince = cached.savedAt;
+        applyData(Map<String, dynamic>.from(cached.data));
+      } else {
+        setState(() {
+          errorText = 'Cannot load this report. Please try again.';
+          loading = false;
+        });
+      }
     }
+  }
+
+  void applyData(Map<String, dynamic> data) {
+    final row = Map<String, dynamic>.from(data['report']);
+    setState(() {
+      report = row;
+      technicians = LocalDb.asRows(data['technicians']);
+      jobCount = Map<String, dynamic>.from(data['jobCount'])
+          .map((k, v) => MapEntry(int.parse(k), v as int));
+      photos = LocalDb.asRows(data['photos']);
+      history = LocalDb.asRows(data['history']);
+      rating = data['rating'] == null ? null : Map<String, dynamic>.from(data['rating']);
+      studentReportCount = data['studentReportCount'] as int;
+      verifiedPercent = data['verifiedPercent'] as int?;
+      severity = row['severity'];
+      technicianId = row['technician_id'];
+      loading = false;
+      errorText = null;
+    });
   }
 
   void showMessage(String text) {
@@ -677,6 +704,19 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     );
   }
 
+  Widget offlineLockedCard() {
+    return Card(
+      margin: const EdgeInsets.only(top: 16),
+      color: Colors.blueGrey.shade50,
+      child: const ListTile(
+        leading: Icon(Icons.lock_outline),
+        title: Text('Changes need internet'),
+        subtitle: Text('You can read this report offline. Approve, assign and update '
+            'again when you are back online.'),
+      ),
+    );
+  }
+
   Widget historySection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,6 +771,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
+            if (offlineSince != null) OfflineBanner(savedAt: offlineSince!),
             if (errorText != null)
               Text(errorText!, style: const TextStyle(color: Colors.red)),
             if (r != null) ...[
@@ -745,7 +786,10 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
                     trailing: availability(r['technicians']['id'] as int),
                   ),
                 ),
-              ...actionSection(r),
+              if (offlineSince == null)
+                ...actionSection(r)
+              else
+                offlineLockedCard(),
               historySection(),
             ],
           ],

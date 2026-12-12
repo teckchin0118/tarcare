@@ -3,6 +3,8 @@ import 'package:tarcare/admin_dashboard_tab.dart';
 import 'package:tarcare/admin_reports_tab.dart';
 import 'package:tarcare/admin_chats_tab.dart';
 import 'package:tarcare/admin_profile_tab.dart';
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
 
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key});
@@ -13,6 +15,34 @@ class AdminPage extends StatefulWidget {
 
 class _AdminPageState extends State<AdminPage> {
   int currentIndex = 0;
+  int refreshVersion = 0;
+  bool wasOffline = false;
+  StreamSubscription<List<ConnectivityResult>>? networkSub;
+
+  @override
+  void initState() {
+    super.initState();
+    networkSub = Connectivity().onConnectivityChanged.listen((results) async {
+      final online = results.any((r) => r != ConnectivityResult.none);
+      if (!online) {
+        wasOffline = true;
+        return;
+      }
+      if (!wasOffline) return;
+      wasOffline = false;
+      await Future.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+      setState(() {
+        refreshVersion++;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    networkSub?.cancel();
+    super.dispose();
+  }
 
   final titles = const ['Dashboard', 'Reports', 'Chats', 'Profile'];
 
@@ -35,7 +65,10 @@ class _AdminPageState extends State<AdminPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(titles[currentIndex])),
-      body: currentTab(),
+      body: KeyedSubtree(
+        key: ValueKey('tab-$refreshVersion'),
+        child: currentTab(),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (index) {
