@@ -42,6 +42,7 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
       final rows = await supabase
           .from('reports')
           .select('id, code, title, severity, status, created_at, rooms(block, level, room)')
+          .neq('status', 'rejected')
           .or('status.neq.fixed,fixed_at.gte.$weekAgo')
           .order('created_at', ascending: false)
           .limit(100);
@@ -72,7 +73,7 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
 
   int get criticalOpen {
     return reports
-        .where((r) => r['severity'] == 'critical' && r['status'] != 'fixed')
+        .where((r) => r['severity'] == 'critical' && isOpenStatus(r['status']))
         .length;
   }
 

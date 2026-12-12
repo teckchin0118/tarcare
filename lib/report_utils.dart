@@ -29,6 +29,8 @@ String statusLabel(String status) {
       return 'Repairing';
     case 'fixed':
       return 'Fixed';
+    case 'rejected':
+      return 'Not accepted';
     default:
       return status;
   }
@@ -46,6 +48,8 @@ Color statusColor(String status) {
       return Colors.orange.shade800;
     case 'fixed':
       return Colors.green;
+    case 'rejected':
+      return Colors.red.shade700;
     default:
       return Colors.grey;
   }
@@ -95,4 +99,44 @@ String formatClock(String iso) {
   final hh = d.hour.toString().padLeft(2, '0');
   final mm = d.minute.toString().padLeft(2, '0');
   return '$hh:$mm';
+}
+
+bool isOpenStatus(String status) {
+  return status != 'fixed' && status != 'rejected';
+}
+
+int severityRank(String severity) {
+  switch (severity) {
+    case 'critical':
+      return 0;
+    case 'high':
+      return 1;
+    case 'medium':
+      return 2;
+    default:
+      return 3;
+  }
+}
+
+bool sameDay(String a, String b) {
+  final x = DateTime.parse(a).toLocal();
+  final y = DateTime.parse(b).toLocal();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}
+
+String formatDay(String iso) {
+  final d = DateTime.parse(iso).toLocal();
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(d.year, d.month, d.day);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return 'Today';
+  if (diff == 1) return 'Yesterday';
+  return '${d.day}/${d.month}/${d.year}';
+}
+
+String chatListTime(String iso) {
+  final label = formatDay(iso);
+  if (label == 'Today') return formatClock(iso);
+  return label;
 }

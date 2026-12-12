@@ -10,12 +10,13 @@ class AdminProfileTab extends StatefulWidget {
 }
 
 class _AdminProfileTabState extends State<AdminProfileTab> {
-  bool notifyOnNewActivity = true;
   bool isSendingReset = false;
   bool isLoadingStats = true;
   int pendingReviewCount = 0;
   int inProgressCount = 0;
   late String email;
+  String fullName = '';
+  String staffId = '';
 
   @override
   void initState() {
@@ -26,18 +27,21 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
 
   Future<void> loadWorkload() async {
     try {
+      final profile = await supabase
+          .from('profiles')
+          .select('full_name, staff_id')
+          .eq('id', supabase.auth.currentUser!.id)
+          .single();
       final rows = await supabase.from('reports').select('status');
       if (!mounted) return;
 
-      final list = List.from(rows);
       setState(() {
-        pendingReviewCount = list
+        fullName = profile['full_name'] ?? '';
+        staffId = profile['staff_id'] ?? '';
+        pendingReviewCount = rows.where((r) => r['status'] == 'submitted').length;
+        inProgressCount = rows
             .where((r) =>
-        r['status'] == 'submitted' || r['status'] == 'pending_review')
-            .length;
-        inProgressCount = list
-            .where((r) =>
-        r['status'] == 'accepted' ||
+        r['status'] == 'reviewed' ||
             r['status'] == 'assigned' ||
             r['status'] == 'repairing')
             .length;
@@ -87,26 +91,36 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
   Future<void> logout() async {
     await supabase.auth.signOut();
     if (!mounted) return;
-    Navigator.pushReplacement(
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (context) => const LoginPage()),
+          (route) => false,
     );
   }
 
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
+    return RefreshIndicator(
+      onRefresh: loadWorkload,
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16.0),
         children: [
           Card(
             child: ListTile(
               leading: const CircleAvatar(
                 child: Icon(Icons.admin_panel_settings),
               ),
-              title: const Text('Department of Facilities Maintenance'),
-              subtitle: Text(email),
+              title: Text(fullName.isEmpty ? 'Facilities Maintenance' : fullName),
+              subtitle: Text(
+                [
+                  'Department of Facilities Maintenance',
+                  if (staffId.isNotEmpty) 'Staff ID: $staffId',
+                  email,
+                ].join('\n'),
+              ),
+              isThreeLine: true,
             ),
           ),
           const SizedBox(height: 12),
@@ -156,21 +170,6 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: SwitchListTile(
-              title: const Text('New report & message alerts'),
-              subtitle: const Text(
-                'Notify when new reports or student messages arrive',
-              ),
-              value: notifyOnNewActivity,
-              onChanged: (value) {
-                setState(() {
-                  notifyOnNewActivity = value;
-                });
-              },
-            ),
           ),
           const SizedBox(height: 12),
           Card(

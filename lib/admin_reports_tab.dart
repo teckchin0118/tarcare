@@ -11,43 +11,21 @@ class AdminReportsTab extends StatefulWidget {
 }
 
 class _AdminReportsTabState extends State<AdminReportsTab> {
-  final TextEditingController searchController = TextEditingController();
-  String searchQuery = '';
-  String selectedSeverity = 'All';
+  static const filters = {
+    'All': '',
+    'New': 'submitted',
+    'Reviewed': 'reviewed',
+    'Assigned': 'assigned',
+    'Repairing': 'repairing',
+    'Fixed': 'fixed',
+    'Not accepted': 'rejected',
+  };
 
-  var reports = [];
+  List<Map<String, dynamic>> reports = [];
+  String filter = 'submitted';
+  String query = '';
   bool loading = true;
   String? errorText;
-
-  final List<String> severities = const [
-    'All',
-    'critical',
-    'high',
-    'medium',
-    'low',
-  ];
-
-  List get filteredReports {
-    return reports.where((item) {
-      final matchesSeverity =
-          selectedSeverity == 'All' || item['severity'] == selectedSeverity;
-      final q = searchQuery.trim().toLowerCase();
-      final loc = reportLocationText(item).toLowerCase();
-      final code = (item['code'] ?? '').toString().toLowerCase();
-      final student = (item['student_id'] ?? '').toString().toLowerCase();
-      final title = (item['title'] ?? '').toString().toLowerCase();
-      final matchesQuery = q.isEmpty ||
-          code.contains(q) ||
-          loc.contains(q) ||
-          student.contains(q) ||
-          title.contains(q);
-      return matchesSeverity && matchesQuery;
-    }).toList()
-      ..sort(
-            (a, b) => getSeverityOrder((a['severity'] ?? 'low').toString())
-            .compareTo(getSeverityOrder((b['severity'] ?? 'low').toString())),
-      );
-  }
 
   @override
   void initState() {
@@ -59,137 +37,181 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
     try {
       final rows = await supabase
           .from('reports')
-          .select('id, code, title, severity, status, student_id, rooms(block, level, room)')
-          .order('created_at', ascending: false);
+          .select('id, code, title, severity, status, created_at, rooms(block, level, room), profiles(full_name, student_id)')
+          .order('created_at', ascending: true);
 
       if (!mounted) return;
       setState(() {
-        reports = List.from(rows);
+        reports = rows;
         loading = false;
         errorText = null;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        errorText = 'Cannot load reports. Please try again.';
+        errorText = 'Cannot load reports. Pull down to try again.';
         loading = false;
       });
     }
   }
 
-  @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
+  int countFor(String status) {
+    if (status.isEmpty) return reports.length;
+    return reports.where((r) => r['status'] == status).length;
   }
 
-  int getSeverityOrder(String severity) {
-    switch (severity) {
-      case 'critical':
-        return 1;
-      case 'high':
-        return 2;
-      case 'medium':
-        return 3;
-      default:
-        return 4;
-    }
+  String searchText(Map<String, dynamic> r) {
+    final location = r['rooms'] == null ? '' : formatLocation(r['rooms']);
+    final profile = r['profiles'];
+    return '${r['code']} ${r['title']} $location '
+        '${profile?['full_name'] ?? ''} ${profile?['student_id'] ?? ''}'
+        .toLowerCase();
   }
 
-  String reportLocationText(Map item) {
-    if (item['rooms'] == null) return '';
-    return formatLocation(item['rooms']);
+  List<Map<String, dynamic>> get shownReports {
+    final q = query.trim().toLowerCase();
+    final list = reports.where((r) {
+      final statusOk = filter.isEmpty || r['status'] == filter;
+      final queryOk = q.isEmpty || searchText(r).contains(q);
+      return statusOk && queryOk;
+    }).toList();
+
+    list.sort((a, b) {
+      final bySeverity = severityRank(a['severity']).compareTo(severityRank(b['severity']));
+      if (bySeverity != 0) return bySeverity;
+      return a['created_at'].compareTo(b['created_at']);
+    });
+    return list;
   }
 
-  Future<void> openReport(Map item) async {
+  Future<void> openReport(Map<String, dynamic> report) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => AdminReviewReportPage(
-          reportId: item['id'].toString(),
+        builder: (context) => AdminReviewReportPage(reportId: report['id']),
+      ),
+    );
+    loadReports();
+  }
+
+  Widget reportTile(Map<String, dynamic> r) {
+    final color = severityColor(r['severity']);
+    final location = r['rooms'] == null ? '' : formatLocation(r['rooms']);
+    final student = r['profiles']?['full_name'] ?? '';
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: () => openReport(r),
+        leading: Container(width: 6, height: 48, color: color),
+        title: Row(
+          children: [
+            Text(r['code'], style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(width: 8),
+            Text(
+              timeAgo(r['created_at']),
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const Spacer(),
+            Text(
+              statusLabel(r['status']),
+              style: TextStyle(
+                fontSize: 12,
+                color: statusColor(r['status']),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(r['title'], overflow: TextOverflow.ellipsis),
+            Text(
+              [location, student].where((s) => s.toString().isNotEmpty).join('  ·  '),
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ],
         ),
       ),
     );
-    await loadReports();
   }
-
 
   @override
   Widget build(BuildContext context) {
     if (loading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (errorText != null) {
-      return Center(child: Text(errorText!));
-    }
 
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: searchController,
-            decoration: const InputDecoration(
-              hintText: 'Search ID, block, or student',
-              prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
+    final list = shownReports;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            decoration: InputDecoration(
+              hintText: 'Search ID, block or student',
+              prefixIcon: const Icon(Icons.search),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              contentPadding: const EdgeInsets.symmetric(vertical: 0),
             ),
-            onChanged: (value) {
-              setState(() {
-                searchQuery = value;
-              });
-            },
+            onChanged: (value) => setState(() => query = value),
           ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 40,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: severities.length,
-              itemBuilder: (context, index) {
-                final sev = severities[index];
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8.0),
+        ),
+        SizedBox(
+          height: 40,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              for (final entry in filters.entries)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(sev),
-                    selected: selectedSeverity == sev,
-                    onSelected: (selected) {
-                      setState(() {
-                        selectedSeverity = sev;
-                      });
-                    },
+                    label: Text('${entry.key} ${countFor(entry.value)}'),
+                    selected: filter == entry.value,
+                    onSelected: (_) => setState(() => filter = entry.value),
                   ),
-                );
-              },
+                ),
+            ],
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Sorted by severity, then oldest first',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: filteredReports.isEmpty
-                ? const Center(child: Text('No matching reports found'))
-                : ListView.builder(
-                  itemCount: filteredReports.length,
-                  itemBuilder: (context, index) {
-                    final item = filteredReports[index];
-                    final loc = reportLocationText(item);
-                    return Card(
-                      child: ListTile(
-                        title: Text(
-                          '${item['code'] ?? ''} - ${item['title'] ?? ''}',
-                        ),
-                        subtitle: Text(
-                          '${item['severity'] ?? ''} | ${item['status'] ?? ''} | $loc (${item['student_id'] ?? ''})',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => openReport(item),
-                        ),
-                      );
-                    },
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: loadReports,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              children: [
+                if (errorText != null)
+                  Text(errorText!, style: const TextStyle(color: Colors.red)),
+                if (errorText == null && list.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 40),
+                    child: Text(
+                      'No matching reports.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey),
+                    ),
                   ),
+                ...list.map(reportTile),
+              ],
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

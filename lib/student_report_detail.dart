@@ -63,6 +63,13 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
     }
   }
 
+  List<String> stepsFor(Map<String,dynamic> r) {
+    if(r['status'] == 'rejected') {
+      return const ['submitted', 'rejected'];
+    }
+    return statusSteps;
+  }
+
   Map<String,dynamic>? historyFor(String status) {
     for(final h in history) {
       if(h['status'] == status) {
@@ -82,13 +89,15 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
         return 'Technician assigned';
       case 'repairing':
         return 'Repairing';
+      case 'rejected':
+        return 'Not accepted';
       default:
         return 'Fixed';
     }
   }
 
   Widget infoCard(Map<String,dynamic> r) {
-    final String description = r['decoration'] ?? '';
+    final String description = r['description'] ?? '';
     return Card(
       child: Padding(
           padding: const EdgeInsets.all(16),
@@ -199,6 +208,8 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
   Widget timelineStep(String status, bool isLast, Map<String,dynamic> r) {
     final entry = historyFor(status);
     final done = entry != null;
+    final rejected = status == 'rejected';
+    final Color doneColor = rejected ? Colors.red.shade700 : Colors.green;
 
     final lines = <String>[];
     if(entry != null) {
@@ -220,15 +231,15 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
         Column(
           children: [
             Icon(
-              done ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: done ? Colors.green : Colors.grey,
+              rejected ? Icons.cancel : (done ? Icons.check_circle : Icons.radio_button_unchecked),
+              color: done ? doneColor : Colors.grey,
               size: 22,
             ),
             if(!isLast)
               Container(
                 width: 2,
                 height: 40,
-                color: done ? Colors.green : Colors.grey.shade300,
+                color: done ? doneColor : Colors.grey.shade300,
               )
           ],
         ),
@@ -241,7 +252,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                 stepTitle(status),
                 style: TextStyle(
                   fontWeight: .w600,
-                  color: done ? Colors.black : Colors.grey
+                    color: rejected ? Colors.red.shade700 : (done ? Colors.black : Colors.grey)
                 ),
               ),
               ...lines.map(
@@ -312,8 +323,8 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                   style: TextStyle(fontSize: 18, fontWeight: .bold),
                 ),
                 const SizedBox(height: 12),
-                for(var i = 0; i < statusSteps.length; i ++)
-                  timelineStep(statusSteps[i], i == statusSteps.length - 1, r),
+                for(var i = 0; i < stepsFor(r).length; i ++)
+                  timelineStep(stepsFor(r)[i], i == stepsFor(r).length - 1, r),
                 const SizedBox(height: 12),
                 const Text(
                   'You will get an alert each time the status changes.',

@@ -1,92 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:tarcare/chat_page.dart';
 
 class AdminReviewReportPage extends StatefulWidget {
-  final String reportId;
-
   const AdminReviewReportPage({super.key, required this.reportId});
+
+  final String reportId;
 
   @override
   State<AdminReviewReportPage> createState() => _AdminReviewReportPageState();
 }
 
 class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
-  bool isLoading = true;
-  bool isSaving = false;
+
+  Map<String, dynamic>? report;
+  List<Map<String, dynamic>> technicians = [];
+  List<Map<String, dynamic>> photos = [];
+  List<Map<String, dynamic>> history = [];
+  Map<String, dynamic>? rating;
+  int studentReportCount = 0;
+
+  bool loading = true;
+  bool saving = false;
   String? errorText;
 
-  String reportCode = 'Report';
-  String title = '';
-  String location = '';
-  String student = '';
-  String status = 'submitted';
-  String selectedSeverity = 'medium';
-  int? selectedTechnicianId;
-  String selectedTechnicianName = '';
-
-  final TextEditingController noteController = TextEditingController();
-
-  final List<String> severities = const [
-    'critical',
-    'high',
-    'medium',
-    'low',
-  ];
-
-  List<dynamic> technicians = [];
-
-  bool get isPendingReview => status == 'submitted' || status == 'pending_review';
+  String severity = 'low';
+  int? technicianId;
+  final noteController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     loadReport();
-  }
-
-  Future<void> loadReport() async {
-    try {
-      final row = await supabase
-          .from('reports')
-          .select('*, rooms(block, level, room), categories(name), technicians(id, name, phone)')
-          .eq('id', widget.reportId)
-          .single();
-
-      final techRows = await supabase
-          .from('technicians')
-          .select('id, name')
-          .order('name');
-
-      if (!mounted) return;
-      setState(() {
-        reportCode = row['code']?.toString() ?? 'Report';
-        title = row['title']?.toString() ?? '';
-        location = row['rooms'] == null ? '' : formatLocation(row['rooms']);
-        student = row['student_id']?.toString() ?? '';
-        status = (row['status'] ?? 'pending_review').toString();
-        selectedSeverity = (row['severity'] ?? 'medium').toString();
-
-        technicians = List.from(techRows);
-
-        if (row['technicians'] != null) {
-          selectedTechnicianId = row['technicians']['id'];
-          selectedTechnicianName = row['technicians']['name']?.toString() ?? '';
-        } else if (technicians.isNotEmpty) {
-          selectedTechnicianId = technicians.first['id'];
-          selectedTechnicianName = technicians.first['name']?.toString() ?? '';
-        }
-
-        noteController.text = row['admin_note']?.toString() ?? '';
-        isLoading = false;
-        errorText = null;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        errorText = 'Cannot load report details.';
-        isLoading = false;
-      });
-    }
   }
 
   @override
@@ -95,294 +43,596 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     super.dispose();
   }
 
-  Future<void> updateReportStatus(
-      String newStatus, {
-        bool includeSeverity = false,
-        bool includeTechnician = false,
-        bool includeAdminNote = false,
-        bool popAfterSave = false,
-        String? successMessage,
-      }
-      ) async {
-    setState(() {
-      isSaving = true;
-    });
-
-    final Map<String, dynamic> payload = {
-      'status': newStatus,
-    };
-
-    if (includeSeverity) {
-      payload['severity'] = selectedSeverity;
-    }
-    if (includeTechnician && selectedTechnicianId != null) {
-      payload['technician_id'] = selectedTechnicianId;
-    }
-    if (includeAdminNote) {
-      payload['admin_note'] = noteController.text.trim();
-    }
-
+  Future<void> loadReport() async {
     try {
-      await supabase
+      final row = await supabase
           .from('reports')
-          .update(payload)
-          .eq('id', widget.reportId);
-      if (!mounted) {
-        return;
-      }
+          .select('*, rooms(block, level, room), categories(name), technicians(id, name, phone), profiles(full_name, student_id)')
+          .eq('id', widget.reportId)
+          .single();
 
+      final techs = await supabase
+          .from('technicians')
+          .select('id, name, phone')
+          .eq('active', true)
+          .order('name');
+
+      final pics = await supabase
+          .from('report_photos')
+          .select('kind, storage_path')
+          .eq('report_id', widget.reportId)
+          .order('created_at');
+
+      final steps = await supabase
+          .from('status_history')
+          .select('status, note, created_at')
+          .eq('report_id', widget.reportId)
+          .order('created_at');
+
+      final myRating = await supabase
+          .from('ratings')
+          .select('stars, comment')
+          .eq('report_id', widget.reportId)
+          .maybeSingle();
+
+      final studentReports = await supabase
+          .from('reports')
+          .select('id')
+          .eq('student_id', row['student_id']);
+
+      if (!mounted) return;
       setState(() {
-        status = newStatus;
+        report = row;
+        technicians = techs;
+        photos = pics;
+        history = steps;
+        rating = myRating;
+        studentReportCount = studentReports.length;
+        severity = row['severity'];
+        technicianId = row['technician_id'];
+        loading = false;
+        errorText = null;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(successMessage ?? 'Status updated to $newStatus'),
-        ),
-      );
-
-      if (popAfterSave) {
-        Navigator.pop(context, true);
-      }
     } catch (e) {
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Update failed: $e')),
+      if (!mounted) return;
+      setState(() {
+        errorText = 'Cannot load this report. Pull down to try again.';
+        loading = false;
+      });
+    }
+  }
+
+  void showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Map<String, dynamic> withNote(Map<String, dynamic> changes) {
+    final note = noteController.text.trim();
+    if (note.isNotEmpty) {
+      changes['admin_note'] = note;
+    }
+    return changes;
+  }
+
+  Future<bool> updateReport(Map<String, dynamic> changes) async {
+    try {
+      await supabase.from('reports').update(changes).eq('id', widget.reportId);
+      return true;
+    } on PostgrestException catch (e) {
+      showMessage(e.message);
+      return false;
+    } catch (e) {
+      showMessage('Update failed. Check your internet.');
+      return false;
+    }
+  }
+
+  Future<void> runAction(Future<bool> Function() action, String doneMessage) async {
+    setState(() {
+      saving = true;
+    });
+    final ok = await action();
+    if (!mounted) return;
+    if (ok) {
+      noteController.clear();
+      showMessage(doneMessage);
+    }
+    await loadReport();
+    if (mounted) {
+      setState(() {
+        saving = false;
+      });
+    }
+  }
+
+  Future<void> approve() async {
+    final assignNow = technicianId != null;
+    await runAction(() async {
+      final reviewed = await updateReport(withNote({
+        'status': 'reviewed',
+        'severity': severity,
+      }));
+      if (!reviewed || !assignNow) return reviewed;
+      return updateReport({'status': 'assigned', 'technician_id': technicianId});
+    }, assignNow ? 'Approved and assigned' : 'Approved');
+  }
+
+  Future<void> reject() async {
+    if (noteController.text.trim().isEmpty) {
+      showMessage('Write the reason in "Note to student" before rejecting.');
+      return;
+    }
+    await runAction(
+          () => updateReport(withNote({'status': 'rejected'})),
+      'Report rejected. The student has been told why.',
+    );
+  }
+
+  Future<void> assign() async {
+    if (technicianId == null) {
+      showMessage('Choose a technician first.');
+      return;
+    }
+    await runAction(
+          () => updateReport(withNote({'status': 'assigned', 'technician_id': technicianId})),
+      'Technician assigned',
+    );
+  }
+
+  Future<void> startRepairing() async {
+    await runAction(
+          () => updateReport(withNote({'status': 'repairing'})),
+      'Status updated to Repairing',
+    );
+  }
+
+  Future<void> markFixed() async {
+    await runAction(
+          () => updateReport(withNote({'status': 'fixed'})),
+      'Marked as fixed. The student will be asked to confirm.',
+    );
+  }
+
+  Future<void> addProofPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Take photo'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    final file = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1600,
+      imageQuality: 80,
+    );
+    if (file == null) return;
+
+    setState(() {
+      saving = true;
+    });
+    try {
+      final bytes = await file.readAsBytes();
+      final path = 'proof/${widget.reportId}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await supabase.storage.from('report-photos').uploadBinary(
+        path,
+        bytes,
+        fileOptions: const FileOptions(contentType: 'image/jpeg'),
       );
+      await supabase.from('report_photos').insert({
+        'report_id': widget.reportId,
+        'kind': 'proof',
+        'storage_path': path,
+      });
+      await loadReport();
+    } on StorageException catch (e) {
+      showMessage('Photo upload failed: ${e.message}');
+    } catch (e) {
+      showMessage('Photo upload failed. Check your internet.');
     } finally {
       if (mounted) {
         setState(() {
-          isSaving = false;
+          saving = false;
         });
       }
     }
   }
 
-  Future<void> acceptReport() async {
-    await updateReportStatus(
-      'accepted',
-      includeSeverity: true,
-      includeAdminNote: true,
-      successMessage: 'Report accepted',
-    );
-  }
-
-  Future<void> rejectReport() async {
-    if (noteController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a reason in Admin note before rejecting.'),
+  void openChat() {
+    final r = report!;
+    final String name = r['profiles']?['full_name'] ?? 'Student';
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChatPage(
+          reportId: widget.reportId,
+          title: name,
+          subtitle: '${r['code']} ${r['title']}',
+          avatarText: initials(name),
         ),
-      );
-      return;
+      ),
+    );
+  }
+
+  String photoUrl(String path) {
+    return supabase.storage.from('report-photos').getPublicUrl(path);
+  }
+
+  List<Map<String, dynamic>> photosOf(String kind) {
+    return photos.where((p) => p['kind'] == kind).toList();
+  }
+
+  Widget photoThumb(Map<String, dynamic> p) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Image.network(
+        photoUrl(p['storage_path']),
+        width: 90,
+        height: 90,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stack) => Container(
+          width: 90,
+          height: 90,
+          color: Colors.grey.shade200,
+          child: const Icon(Icons.broken_image, color: Colors.grey),
+        ),
+      ),
+    );
+  }
+
+  Widget sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 8),
+      child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+    );
+  }
+
+  Widget infoCard(Map<String, dynamic> r) {
+    final String description = r['description'] ?? '';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  severityLabel(r['severity']),
+                  style: TextStyle(color: severityColor(r['severity']), fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(width: 8),
+                Text(r['categories']?['name'] ?? '', style: const TextStyle(color: Colors.grey)),
+                const Spacer(),
+                Text(
+                  statusLabel(r['status']),
+                  style: TextStyle(color: statusColor(r['status']), fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(r['title'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(
+              r['rooms'] == null ? '' : formatLocation(r['rooms']),
+              style: const TextStyle(color: Colors.grey),
+            ),
+            Text(
+              'Reported ${formatTime(r['created_at'])}',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            if (description.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(description),
+            ],
+            if (photosOf('report').isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: photosOf('report').map(photoThumb).toList()),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget studentCard(Map<String, dynamic> r) {
+    final String name = r['profiles']?['full_name'] ?? 'Student';
+    final String studentId = r['profiles']?['student_id'] ?? '';
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(child: Text(initials(name))),
+        title: Text(name),
+        subtitle: Text(
+          '$studentId  ·  $studentReportCount report${studentReportCount == 1 ? '' : 's'}',
+        ),
+        trailing: IconButton(
+          tooltip: 'Chat with student',
+          icon: const Icon(Icons.chat_outlined),
+          onPressed: openChat,
+        ),
+      ),
+    );
+  }
+
+  Widget technicianDropdown() {
+    return DropdownButtonFormField<int>(
+      key: ValueKey('tech-${report?['status']}'),
+      initialValue: technicianId,
+      decoration: const InputDecoration(
+        labelText: 'Assign technician',
+        border: OutlineInputBorder(),
+      ),
+      items: technicians
+          .map((t) => DropdownMenuItem<int>(
+        value: t['id'] as int,
+        child: Text(t['name']),
+      ))
+          .toList(),
+      onChanged: saving ? null : (value) => setState(() => technicianId = value),
+    );
+  }
+
+  Widget noteField(String label) {
+    return TextField(
+      controller: noteController,
+      enabled: !saving,
+      maxLines: 3,
+      decoration: InputDecoration(
+        labelText: label,
+        alignLabelWithHint: true,
+        border: const OutlineInputBorder(),
+      ),
+    );
+  }
+
+  Widget mainButton(String text, VoidCallback? onPressed) {
+    return FilledButton(
+      onPressed: saving ? null : onPressed,
+      child: saving
+          ? const SizedBox(
+        height: 20,
+        width: 20,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      )
+          : Text(text),
+    );
+  }
+
+  List<Widget> actionSection(Map<String, dynamic> r) {
+    switch (r['status']) {
+      case 'submitted':
+        return [
+          sectionTitle('Severity'),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final s in ['low', 'medium', 'high', 'critical'])
+                ChoiceChip(
+                  label: Text(severityLabel(s)),
+                  selected: severity == s,
+                  selectedColor: severityColor(s).withValues(alpha: 0.25),
+                  onSelected: saving ? null : (_) => setState(() => severity = s),
+                ),
+            ],
+          ),
+          const Text(
+            'Set by category. Change it if the student\'s report is more or less urgent.',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+          sectionTitle('Technician (optional)'),
+          technicianDropdown(),
+          const SizedBox(height: 16),
+          noteField('Note to student (required to reject)'),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  onPressed: saving ? null : reject,
+                  child: const Text('Reject'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: mainButton(
+                  technicianId == null ? 'Approve' : 'Approve and assign',
+                  approve,
+                ),
+              ),
+            ],
+          ),
+        ];
+
+      case 'reviewed':
+        return [
+          sectionTitle('Assign a technician'),
+          technicianDropdown(),
+          const SizedBox(height: 16),
+          noteField('Note to student (optional)'),
+          const SizedBox(height: 16),
+          mainButton('Assign technician', assign),
+        ];
+
+      case 'assigned':
+        return [
+          sectionTitle('Update status'),
+          noteField('Note to student (optional)'),
+          const SizedBox(height: 16),
+          mainButton('Start repairing', startRepairing),
+        ];
+
+      case 'repairing':
+        final proofs = photosOf('proof');
+        return [
+          sectionTitle('Proof photo (required for Fixed)'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ...proofs.map(photoThumb),
+              InkWell(
+                onTap: saving ? null : addProofPhoto,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: 90,
+                  height: 90,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.add_a_photo),
+                      SizedBox(height: 4),
+                      Text('Add photo', style: TextStyle(fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          noteField('Note to student (optional)'),
+          const SizedBox(height: 16),
+          mainButton(
+            proofs.isEmpty ? 'Add a proof photo first' : 'Mark as fixed',
+            proofs.isEmpty ? null : markFixed,
+          ),
+        ];
+
+      case 'fixed':
+        final fixedProofs = photosOf('proof');
+        return [
+          if (fixedProofs.isNotEmpty) ...[
+            sectionTitle('Proof photo'),
+            Wrap(spacing: 8, runSpacing: 8, children: fixedProofs.map(photoThumb).toList()),
+          ],
+          sectionTitle('Student confirmation'),
+          if (rating == null)
+            const Text('Waiting for the student to confirm the fix.',
+                style: TextStyle(color: Colors.grey))
+          else ...[
+            Row(
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  Icon(
+                    i <= (rating!['stars'] as int) ? Icons.star : Icons.star_border,
+                    color: Colors.amber,
+                  ),
+              ],
+            ),
+            if ((rating!['comment'] ?? '').toString().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(rating!['comment']),
+            ],
+          ],
+        ];
+
+      case 'rejected':
+        return [
+          const SizedBox(height: 16),
+          Card(
+            color: Colors.red.shade50,
+            child: ListTile(
+              leading: Icon(Icons.block, color: Colors.red.shade700),
+              title: const Text('Not accepted'),
+              subtitle: Text(r['admin_note'] ?? ''),
+            ),
+          ),
+        ];
+
+      default:
+        return [];
     }
-
-    await updateReportStatus(
-      'rejected',
-      includeAdminNote: true,
-      popAfterSave: true,
-      successMessage: 'Report rejected',
-    );
   }
 
-  Future<void> assignTechnician() async {
-    await updateReportStatus(
-      'assigned',
-      includeTechnician: true,
-      successMessage: 'Assigned to $selectedTechnicianName',
+  Widget historySection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle('History'),
+        for (final h in history)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.circle, size: 10, color: statusColor(h['status'])),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    [
+                      statusLabel(h['status']),
+                      formatTime(h['created_at']),
+                      if ((h['note'] ?? '').toString().isNotEmpty) '"${h['note']}"',
+                    ].join('  ·  '),
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
-
-  Future<void> startRepairing() async {
-    await updateReportStatus(
-      'repairing',
-      successMessage: 'Status updated to Repairing',
-    );
-  }
-
-  Future<void> markAsFixed() async {
-    await updateReportStatus(
-      'fixed',
-      popAfterSave: true,
-      successMessage: 'Report marked as Fixed',
-    );
-  }
-
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (errorText != null) {
-      return Scaffold(
-        appBar: AppBar(title: Text('Review $reportCode')),
-        body: Center(child: Text(errorText!)),
-      );
-    }
+    final r = report;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Review $reportCode'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: ListView(
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text('Location: $location'),
-                    const SizedBox(height: 4),
-                    Text('Reported by: $student'),
-                    const SizedBox(height: 4),
-                    Text('Current status: $status'),
-                    const SizedBox(height: 4),
-                    Text('Severity: $selectedSeverity'),
-                    if (status == 'assigned' ||
-                        status == 'repairing' ||
-                        status == 'fixed') ...[
-                      const SizedBox(height: 4),
-                      Text('Technician: $selectedTechnicianName'),
-                    ],
-                  ],
-                ),
-              ),
+        title: Text(r == null ? 'Review report' : 'Review ${r['code']}'),
+        actions: [
+          if (r != null)
+            IconButton(
+              tooltip: 'Chat with student',
+              icon: const Icon(Icons.chat_outlined),
+              onPressed: openChat,
             ),
-            const SizedBox(height: 16),
-            if (isPendingReview) ...[
-              DropdownButtonFormField<String>(
-                initialValue: selectedSeverity,
-                decoration: const InputDecoration(
-                  labelText: 'Confirm severity',
-                  border: OutlineInputBorder(),
+        ],
+      ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+        onRefresh: loadReport,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (errorText != null)
+              Text(errorText!, style: const TextStyle(color: Colors.red)),
+            if (r != null) ...[
+              infoCard(r),
+              studentCard(r),
+              if (r['technicians'] != null)
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.build)),
+                    title: Text(r['technicians']['name']),
+                    subtitle: Text(r['technicians']['phone'] ?? 'Technician'),
+                  ),
                 ),
-                items: severities
-                    .map(
-                      (sev) => DropdownMenuItem<String>(
-                    value: sev,
-                    child: Text(sev),
-                  ),
-                )
-                    .toList(),
-                onChanged: isSaving
-                    ? null
-                    : (value) {
-                  if (value != null) {
-                    setState(() {
-                      selectedSeverity = value;
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: noteController,
-                maxLines: 3,
-                enabled: !isSaving,
-                decoration: const InputDecoration(
-                  labelText: 'Admin note for student',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: isSaving ? null : rejectReport,
-                      child: const Text('Reject'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: isSaving ? null : acceptReport,
-                      child: const Text('Accept'),
-                    ),
-                  ),
-                ],
-              ),
+              ...actionSection(r),
+              historySection(),
             ],
-            if (status == 'accepted') ...[
-              DropdownButtonFormField<int>(
-                initialValue: selectedTechnicianId,
-                decoration: const InputDecoration(
-                  labelText: 'Assign technician',
-                  border: OutlineInputBorder(),
-                ),
-                items: technicians
-                    .map(
-                      (tech) => DropdownMenuItem<int>(
-                    value: tech['id'] as int,
-                    child: Text(tech['name']?.toString() ?? ''),
-                  ),
-                )
-                    .toList(),
-                onChanged: isSaving
-                    ? null
-                    : (value) {
-                  if (value != null) {
-                    final chosen = technicians.firstWhere(
-                          (t) => t['id'] == value,
-                    );
-                    setState(() {
-                      selectedTechnicianId = value;
-                      selectedTechnicianName =
-                          chosen['name']?.toString() ?? '';
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: isSaving ? null : assignTechnician,
-                  child: Text(isSaving ? 'Saving...' : 'Assign technician'),
-                ),
-              ),
-            ],
-            if (status == 'assigned') ...[
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: isSaving ? null : startRepairing,
-                  child: const Text('Start repairing'),
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: isSaving ? null : markAsFixed,
-                  child: const Text('Mark as fixed'),
-                ),
-              ),
-            ],
-            if (status == 'repairing')
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: isSaving ? null : markAsFixed,
-                  child: const Text('Mark as fixed'),
-                ),
-              ),
           ],
         ),
       ),

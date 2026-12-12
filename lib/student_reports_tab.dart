@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/student_report_detail.dart';
-import 'report_card.dart';
+import 'package:tarcare/report_card.dart';
+import 'package:tarcare/report_utils.dart';
 
 class StudentReportsTab extends StatefulWidget {
   const StudentReportsTab({super.key});
@@ -48,7 +49,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
   
   List<Map<String,dynamic>> get shownReports {
     if(filter == 'open') {
-      return reports.where((r) => r['status'] != 'fixed').toList();
+      return reports.where((r) => isOpenStatus(r['status'])).toList();
     }
     if(filter == 'fixed') {
       return reports.where((r) => r['status'] == 'fixed').toList();
