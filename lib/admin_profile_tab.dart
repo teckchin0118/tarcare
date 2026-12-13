@@ -12,7 +12,6 @@ class AdminProfileTab extends StatefulWidget {
 }
 
 class _AdminProfileTabState extends State<AdminProfileTab> {
-  bool isSendingReset = false;
   bool isLoadingStats = true;
   int pendingReviewCount = 0;
   int inProgressCount = 0;
@@ -54,39 +53,6 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
       setState(() {
         isLoadingStats = false;
       });
-    }
-  }
-
-  Future<void> resetPassword() async {
-    final userEmail = supabase.auth.currentUser?.email;
-    if (userEmail == null || userEmail.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No email found for this account.')),
-      );
-      return;
-    }
-
-    setState(() {
-      isSendingReset = true;
-    });
-
-    try {
-      await supabase.auth.resetPasswordForEmail(userEmail);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Password reset link sent to $userEmail')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to send reset link: $e')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          isSendingReset = false;
-        });
-      }
     }
   }
 

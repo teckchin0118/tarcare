@@ -15,6 +15,7 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
 
   late final Stream<List<Map<String, dynamic>>> alertsStream;
   String filter = 'report';
+  Set<String> confirmable = {};
 
   @override
   void initState() {
@@ -23,7 +24,27 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
         .from('notifications')
         .stream(primaryKey: ['id'])
         .eq('user_id', supabase.auth.currentUser!.id)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .asyncMap((rows) async {
+            await loadConfirmable();
+            return rows;
+        });
+  }
+
+  Future<void> loadConfirmable() async {
+    try {
+      final rows = await supabase
+          .from('reports')
+          .select('id, ratings(stars)')
+          .eq('student_id', supabase.auth.currentUser!.id)
+          .eq('status', 'fixed');
+      confirmable = rows
+          .where((r) => r['ratings'] == null)
+          .map((r) => r['id'] as String)
+          .toSet();
+    } catch (e) {
+      confirmable = {};
+    }
   }
 
   Future<void> markAllRead() async {
@@ -53,12 +74,14 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
       }
     }
     if (!mounted || alert['report_id'] == null) return;
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => StudentReportDetailPage(reportId: alert['report_id']),
       ),
     );
+    await loadConfirmable();
+    if (mounted) setState(() {});
   }
 
   IconData kindIcon(String kind) {
@@ -114,7 +137,8 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
   Widget alertTile(Map<String, dynamic> alert) {
     final unread = alert['is_read'] == false;
     final String kind = alert['kind'] ?? 'report';
-    final needsConfirm = (alert['title'] as String).endsWith('Fixed, please confirm');
+    final needsConfirm = (alert['title'] as String).endsWith('Fixed, please confirm') &&
+        confirmable.contains(alert['report_id']);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

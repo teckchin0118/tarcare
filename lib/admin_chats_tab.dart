@@ -5,6 +5,7 @@ import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/chat_page.dart';
 import 'package:tarcare/admin_new_chat.dart';
+import 'package:tarcare/admin_review_report.dart';
 
 class AdminChatsTab extends StatefulWidget {
   const AdminChatsTab({super.key});
@@ -112,6 +113,14 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
           title: name,
           subtitle: '${report['code']} ${report['title']}',
           avatarText: initials(name),
+          onOpenReport: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => AdminReviewReportPage(reportId: report['id']),
+              ),
+            );
+          },
         ),
       ),
     );

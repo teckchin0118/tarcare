@@ -10,12 +10,14 @@ class ChatPage extends StatefulWidget {
     required this.title,
     required this.subtitle,
     required this.avatarText,
+    this.onOpenReport
   });
 
   final String reportId;
   final String title;
   final String subtitle;
   final String avatarText;
+  final VoidCallback? onOpenReport;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -197,6 +199,40 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
+  Widget reportBar() {
+    return Material(
+      color: context.surface,
+      child: InkWell(
+        onTap: widget.onOpenReport,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.line)),
+          ),
+          child: Row(
+            children: [
+              const IconTile(icon: Icons.description_outlined, color: AppColors.primary, size: 36),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  widget.subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: .bold),
+                ),
+              ),
+              Text(
+                'Open report',
+                style: TextStyle(color: context.accent, fontWeight: .bold, fontSize: 13),
+              ),
+              Icon(Icons.chevron_right, color: context.accent),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -237,6 +273,7 @@ class _ChatPageState extends State<ChatPage> {
       ),
       body: Column(
         children: [
+          if (widget.onOpenReport != null) reportBar(),
           Expanded(
             child: StreamBuilder<List<Map<String, dynamic>>>(
               stream: messagesStream,

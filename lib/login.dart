@@ -65,7 +65,9 @@ class _LoginPageState extends State<LoginPage> {
       );
     } on AuthException catch (e) {
       setState(() {
-        errorText = e.message;
+        errorText = e.message == 'Invalid login credentials'
+            ? 'Wrong password. Please try again.'
+            : e.message;
       });
     } catch (e) {
       setState(() {

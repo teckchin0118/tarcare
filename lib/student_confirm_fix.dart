@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 const repairTags = ['Fast response', 'Friendly', 'Clean work', 'Kept me updated'];
 const starLabels =['Very bad', 'Bad', 'Ok', 'Good', 'Excellent'];
@@ -91,17 +92,21 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
     });
 
     try {
-      await supabase.from('messages').insert({
-        'report_id': widget.report['id'],
-        'body': 'Still broken: ${detail.isEmpty ? 'The problem is not fixed yet.' : detail}',
+      await supabase.rpc('report_still_broken', params: {
+        'p_report_id': widget.report['id'],
+        'p_detail': detail,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Facilities has been informed. Check the chat for their reply.'),
+          content: Text('Repair reopened. Facilities will fix it again.'),
         ),
       );
       Navigator.pop(context);
+    } on PostgrestException catch (e) {
+      setState(() {
+        errorText = e.message;
+      });
     } catch (e) {
       setState(() {
         errorText = 'Cannot send. Check your internet.';

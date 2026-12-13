@@ -78,7 +78,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
 
       final pics = await supabase
           .from('report_photos')
-          .select('kind, storage_path')
+          .select('id, kind, storage_path')
           .eq('report_id', widget.reportId)
           .order('created_at');
 
@@ -236,10 +236,18 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       showMessage('Write why the repair is reopened, so the student knows.');
       return;
     }
-    await runAction(
-          () => updateReport(withNote({'status': 'assigned'})),
-      'Repair reopened. Upload a new proof photo when it is fixed.',
-    );
+    final reason = noteController.text.trim();
+    await runAction(() async {
+      final ok = await updateReport(withNote({'status': 'assigned'}));
+      if (!ok) return false;
+      try {
+        await supabase.from('messages').insert({
+          'report_id': widget.reportId,
+          'body': 'Repair reopened: $reason',
+        });
+      } catch (_) {}
+      return true;
+    }, 'Repair reopened. Upload a new proof photo when it is fixed.');
   }
 
   Future<void> markFixed() async {
@@ -309,6 +317,45 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     }
   }
 
+  Future<void> removeProofPhoto(Map<String, dynamic> p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove this photo?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove', style: TextStyle(color: AppColors.critical)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    setState(() {
+      saving = true;
+    });
+    try {
+      await supabase.from('report_photos').delete().eq('id', p['id']);
+      try {
+        await supabase.storage.from('report-photos').remove([p['storage_path']]);
+      } catch (_) {}
+      await loadReport();
+    } catch (e) {
+      showMessage('Cannot remove photo. Check your internet.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          saving = false;
+        });
+      }
+    }
+  }
+
   void openChat() {
     final r = report!;
     final String name = r['profiles']?['full_name'] ?? 'Student';
@@ -348,6 +395,29 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           child: Icon(Icons.broken_image, color: context.faint),
         ),
       ),
+    );
+  }
+
+  Widget removablePhoto(Map<String, dynamic> p) {
+    return Stack(
+      children: [
+        photoThumb(p),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: GestureDetector(
+            onTap: saving ? null : () => removeProofPhoto(p),
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(
+                color: Colors.black54,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.close, size: 16, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -588,12 +658,24 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       case 'repairing':
         final proofs = photosOf('proof');
         return [
+          if (report?['still_broken_at'] != null) ...[
+            const SizedBox(height: 16),
+            Card(
+              margin: EdgeInsets.zero,
+              color: AppColors.critical.withValues(alpha: 0.08),
+              child: const ListTile(
+                leading: Icon(Icons.report_problem_outlined, color: AppColors.critical),
+                title: Text('Reopened by the student: still broken'),
+                subtitle: Text('Read their message in the chat, fix it, then upload a new proof photo.'),
+              ),
+            ),
+          ],
           sectionTitle('Proof photo (required for Fixed)'),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              ...proofs.map(photoThumb),
+              ...proofs.map(removablePhoto),
               InkWell(
                 onTap: saving ? null : addProofPhoto,
                 borderRadius: BorderRadius.circular(8),
@@ -635,12 +717,12 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           sectionTitle('Student confirmation'),
           if (rating == null) ...[
             Text(
-                  'Waiting for the student to confirm the fix. '
-                  'If they say it is still broken, reopen the repair.',
+              'Waiting for the student to confirm the fix. '
+                  'If they say it is still broken, the report goes back to Assigned by itself.',
               style: TextStyle(color: context.faint),
             ),
             const SizedBox(height: 16),
-            noteField('Why reopen? (sent to the student)'),
+            noteField('Note to student:'),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: saving ? null : reopenRepair,

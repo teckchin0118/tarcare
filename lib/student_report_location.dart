@@ -130,32 +130,6 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
     }
   }
 
-  Future<int> uploadPhotos(String reportId) async {
-    var failed = 0;
-    for(var i = 0; i < widget.photos.length; i ++) {
-      try {
-        final bytes = await widget.photos[i].readAsBytes();
-        final path = '$reportId/${DateTime.now().millisecondsSinceEpoch}_$i.jpg';
-
-        await supabase.storage.from('report-photos').uploadBinary(
-            path,
-            bytes,
-            fileOptions: const FileOptions(contentType: 'image/jpeg')
-        );
-
-        await supabase.from('report_photos').insert({
-          'report_id': reportId,
-          'kind': 'report',
-          'storage_path': path
-        });
-      } catch (e) {
-        debugPrint('Upload photo $i failed: $e');
-        failed++;
-      }
-    }
-    return failed;
-  }
-
   Future<void> submit() async {
     if (selectedRoom == null) {
       setState(() {

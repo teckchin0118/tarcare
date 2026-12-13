@@ -3,6 +3,7 @@ import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/chat_page.dart';
+import 'package:tarcare/admin_review_report.dart';
 
 class AdminNewChatPage extends StatefulWidget {
   const AdminNewChatPage({super.key});
@@ -76,6 +77,14 @@ class _AdminNewChatPageState extends State<AdminNewChatPage> {
           title: name,
           subtitle: '${r['code']} ${r['title']}',
           avatarText: initials(name),
+          onOpenReport: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => AdminReviewReportPage(reportId: r['id']),
+              ),
+            );
+          },
         ),
       ),
     );
