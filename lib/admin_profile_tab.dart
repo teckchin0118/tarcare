@@ -109,6 +109,7 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
         children: [
           Card(
             child: ListTile(
+              contentPadding: const EdgeInsets.all(5),
               leading: const CircleAvatar(
                 child: Icon(Icons.admin_panel_settings),
               ),
@@ -170,22 +171,6 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.lock_reset),
-              title: const Text('Reset password'),
-              subtitle: const Text('Send a password reset link to your email'),
-              trailing: isSendingReset
-                  ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-                  : const Icon(Icons.chevron_right),
-              onTap: isSendingReset ? null : resetPassword,
-            ),
           ),
           const SizedBox(height: 20),
           ElevatedButton.icon(

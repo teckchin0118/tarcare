@@ -16,6 +16,7 @@ Future<void> main() async {
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.publishableKey
   );
+  await ThemeController.load();
   runApp(const MyApp());
 }
 
@@ -24,11 +25,19 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'TARCARE',
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
-      home: const StartPage(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.mode,
+      builder: (context, mode, child) {
+        return MaterialApp(
+          title: 'TARCARE',
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(Brightness.light),
+          darkTheme: buildAppTheme(Brightness.dark),
+          themeMode: mode,
+          home: child,
+        );
+      },
+      child: const StartPage(),
     );
   }
 }

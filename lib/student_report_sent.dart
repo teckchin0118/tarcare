@@ -59,7 +59,7 @@ class StudentReportSentPage extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.surface,
                     borderRadius: .circular(18),
                   ),
                   child: Column(
@@ -69,7 +69,7 @@ class StudentReportSentPage extends StatelessWidget {
                         children: [
                           Text(
                             code,
-                            style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: .w600),
+                            style: TextStyle(fontSize: 12, color: context.faint, fontWeight: .w600),
                           ),
                           const Spacer(),
                           SeverityPill(severity: severity),
@@ -80,10 +80,10 @@ class StudentReportSentPage extends StatelessWidget {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(Icons.location_on_outlined, size: 14, color: AppColors.muted),
+                          Icon(Icons.location_on_outlined, size: 14, color: context.faint),
                           const SizedBox(width: 2),
                           Expanded(
-                            child: Text(location, style: const TextStyle(color: AppColors.muted)),
+                            child: Text(location, style: TextStyle(color: context.faint)),
                           ),
                         ],
                       ),

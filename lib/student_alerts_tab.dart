@@ -95,7 +95,7 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected ? context.surface : Colors.transparent,
             borderRadius: .circular(10),
           ),
           child: Text(
@@ -103,7 +103,7 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
             textAlign: .center,
             style: TextStyle(
               fontWeight: selected ? .bold : .w500,
-              color: selected ? AppColors.text : AppColors.muted,
+              color: selected ? context.ink : context.faint,
             ),
           ),
         ),
@@ -119,9 +119,9 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surface,
         borderRadius: .circular(16),
-        border: Border.all(color: unread ? AppColors.primary.withValues(alpha: 0.35) : AppColors.border),
+        border: Border.all(color: unread ? AppColors.primary.withValues(alpha: 0.35) : context.line),
       ),
       clipBehavior: .antiAlias,
       child: Material(
@@ -162,7 +162,7 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
                       const SizedBox(height: 4),
                       Text(
                         alert['body'] ?? '',
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                        style: TextStyle(fontSize: 13, color: context.faint),
                       ),
                       if (needsConfirm) ...[
                         const SizedBox(height: 10),
@@ -181,7 +181,7 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
                 const SizedBox(width: 8),
                 Text(
                   timeAgo(alert['created_at']),
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                  style: TextStyle(fontSize: 12, color: context.faint),
                 ),
               ],
             ),
@@ -224,7 +224,7 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE6EAE7),
+                  color: context.track,
                   borderRadius: .circular(12),
                 ),
                 child: Row(
@@ -237,12 +237,12 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
               ),
               const SizedBox(height: 12),
               if (shown.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 40),
                   child: Text(
                     'No alerts here yet.',
                     textAlign: .center,
-                    style: TextStyle(color: AppColors.muted),
+                    style: TextStyle(color: context.faint),
                   ),
                 ),
               ...shown.map((alert) => alertTile(alert)),

@@ -100,13 +100,13 @@ class _AdminNewChatPageState extends State<AdminNewChatPage> {
               onChanged: (value) => setState(() => query = value),
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'Choose the report you want to talk about',
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
+                style: TextStyle(fontSize: 12, color: context.faint),
               ),
             ),
           ),
@@ -124,12 +124,12 @@ class _AdminNewChatPageState extends State<AdminNewChatPage> {
                       child: Text(errorText!, style: const TextStyle(color: AppColors.critical)),
                     ),
                   if (errorText == null && list.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 40),
                       child: Text(
                         'No matching reports.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.muted),
+                        style: TextStyle(color: context.faint),
                       ),
                     ),
                   for (final r in list)

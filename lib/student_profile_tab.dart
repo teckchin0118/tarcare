@@ -5,7 +5,7 @@ import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/login.dart';
 import 'package:tarcare/student_report_detail.dart';
 import 'package:tarcare/student_rewards.dart';
-import 'package:tarcare/student_notification_settings.dart';
+import 'package:tarcare/student_settings.dart';
 
 class StudentProfileTab extends StatefulWidget {
   const StudentProfileTab({super.key, this.onSeeAllReports});
@@ -60,16 +60,6 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
     }
   }
 
-  String? get yearText {
-    final String id = (profile?['student_id'] ?? '').toString();
-    if (id.length < 2) return null;
-    final joined = int.tryParse(id.substring(0, 2));
-    if (joined == null) return null;
-    final year = DateTime.now().year - (2000 + joined) + 1;
-    if (year < 1 || year > 6) return null;
-    return 'Year $year';
-  }
-
   int get fixedCount => reports.where((r) => r['status'] == 'fixed').length;
 
   String reportStatus(Map<String, dynamic> r) {
@@ -97,9 +87,9 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surface,
           borderRadius: .circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.line),
         ),
         child: Column(
           crossAxisAlignment: .start,
@@ -114,7 +104,7 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
               ],
             ),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            Text(label, style: TextStyle(fontSize: 12, color: context.faint)),
           ],
         ),
       ),
@@ -123,19 +113,16 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
 
   Widget header() {
     final String name = profile?['full_name'] ?? '';
-    final details = [
-      (profile?['faculty'] ?? '').toString(),
-      if (yearText != null) yearText!,
-    ].where((s) => s.isNotEmpty).join(', ');
+    final String details = (profile?['faculty'] ?? '').toString();
 
     return Row(
       children: [
         CircleAvatar(
           radius: 34,
-          backgroundColor: AppColors.primarySoft,
+          backgroundColor: context.soft,
           child: Text(
             name.isEmpty ? '?' : initials(name),
-            style: const TextStyle(fontSize: 22, color: AppColors.primary, fontWeight: .bold),
+            style: TextStyle(fontSize: 22, color: context.accent, fontWeight: .bold),
           ),
         ),
         const SizedBox(width: 14),
@@ -144,8 +131,8 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
             crossAxisAlignment: .start,
             children: [
               Text(name, style: const TextStyle(fontSize: 20, fontWeight: .bold)),
-              Text(profile?['student_id'] ?? '', style: const TextStyle(color: AppColors.muted)),
-              if (details.isNotEmpty) Text(details, style: const TextStyle(color: AppColors.muted)),
+              Text(profile?['student_id'] ?? '', style: TextStyle(color: context.faint)),
+              if (details.isNotEmpty) Text(details, style: TextStyle(color: context.faint)),
             ],
           ),
         ),
@@ -196,9 +183,9 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
               ],
             ),
             if (reports.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('No reports yet.', style: TextStyle(color: AppColors.muted)),
+                child: Text('No reports yet.', style: TextStyle(color: context.faint)),
               ),
             for (final r in reports.take(2))
               Card(
@@ -225,10 +212,10 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const IconTile(icon: Icons.notifications_outlined, color: AppColors.primary, size: 36),
-                    title: const Text('Notification settings'),
+                    leading: const IconTile(icon: Icons.settings_outlined, color: AppColors.primary, size: 36),
+                    title: const Text('Settings'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openPage(const StudentNotificationSettingsPage()),
+                    onTap: () => openPage(const StudentSettingsPage()),
                   ),
                   const Divider(height: 1),
                   ListTile(

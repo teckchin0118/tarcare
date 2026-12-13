@@ -142,9 +142,9 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
                 style: const TextStyle(fontSize: 28, fontWeight: .bold, letterSpacing: 4),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'You can find it again under "My codes".',
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
+                style: TextStyle(fontSize: 12, color: context.faint),
               ),
             ],
           ),
@@ -288,7 +288,7 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
               earnRow('+5', 'Photo attached'),
               sectionTitle('Redeem'),
               if (rewards.isEmpty)
-                const Text('No rewards right now.', style: TextStyle(color: AppColors.muted)),
+                Text('No rewards right now.', style: TextStyle(color: context.faint)),
               ...rewards.map(rewardTile),
               if (codes.isNotEmpty) ...[
                 sectionTitle('My codes'),
@@ -306,9 +306,9 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
               ],
               sectionTitle('History'),
               if (history.isEmpty)
-                const Text(
+                Text(
                   'No points yet. Send a report to earn points.',
-                  style: TextStyle(color: AppColors.muted),
+                  style: TextStyle(color: context.faint),
                 ),
               for (final h in history)
                 ListTile(

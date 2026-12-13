@@ -147,7 +147,7 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
             chatListTime(last['created_at']),
             style: TextStyle(
               fontSize: 12,
-              color: needsReply ? accentColor : AppColors.muted,
+              color: needsReply ? accentColor : context.faint,
               fontWeight: needsReply ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -159,7 +159,7 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
           Text(
             '${report['code']} ${report['title']}',
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            style: TextStyle(fontSize: 12, color: context.faint),
           ),
           const SizedBox(height: 2),
           Row(
@@ -174,7 +174,7 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: needsReply ? Colors.black87 : Colors.black54,
+                    color: needsReply ? context.ink : context.faint,
                     fontWeight: needsReply ? FontWeight.w600 : FontWeight.normal,
                   ),
                 ),
@@ -236,14 +236,14 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
           ),
           Expanded(
             child: list.isEmpty
-                ? const Center(
+                ? Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
                   'No chats yet. Tap the chat button below to message a student '
                       'about one of their reports.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted),
+                  style: TextStyle(color: context.faint),
                 ),
               ),
             )

@@ -129,7 +129,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
               decoration: BoxDecoration(
                 color: i < reached
                     ? (status == 'rejected' ? AppColors.critical : AppColors.primary)
-                    : AppColors.border,
+                    : context.line,
                 borderRadius: .circular(3),
               ),
             ),
@@ -153,7 +153,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                   Expanded(
                     child: Text(
                       r['categories']?['name'] ?? '',
-                      style: const TextStyle(color: AppColors.muted, fontWeight: .w600),
+                      style: TextStyle(color: context.faint, fontWeight: .w600),
                     ),
                   ),
                   SeverityPill(severity: r['severity']),
@@ -167,12 +167,12 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.location_on_outlined, size: 16, color: AppColors.muted),
+                  Icon(Icons.location_on_outlined, size: 16, color: context.faint),
                   const SizedBox(width: 2),
                   Expanded(
                     child: Text(
                       r['rooms'] == null ? '' : formatLocation(r['rooms']),
-                      style: const TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: context.faint),
                     ),
                   ),
                 ],
@@ -244,7 +244,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                         ),
                         Text(
                           p['kind'] == 'proof' ? 'After' : 'Before',
-                          style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                          style: TextStyle(fontSize: 11, color: context.faint),
                         )
                       ],
                     ),
@@ -285,14 +285,14 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
           children: [
             Icon(
               rejected ? Icons.cancel : (done ? Icons.check_circle : Icons.radio_button_unchecked),
-              color: done ? doneColor : AppColors.border,
+              color: done ? doneColor : context.line,
               size: 24,
             ),
             if(!isLast)
               Container(
                 width: 2,
                 height: 40,
-                color: done ? doneColor : AppColors.border,
+                color: done ? doneColor : context.line,
               )
           ],
         ),
@@ -305,13 +305,13 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                 stepTitle(status),
                 style: TextStyle(
                   fontWeight: .w600,
-                    color: rejected ? AppColors.critical : (done ? AppColors.text : AppColors.muted)
+                    color: rejected ? AppColors.critical : (done ? context.ink : context.faint)
                 ),
               ),
               ...lines.map(
                   (line) => Text(
                     line,
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: TextStyle(fontSize: 12, color: context.faint),
                   )
               )
             ],
@@ -344,7 +344,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                     rating == null) ...[
                   const SizedBox(height: 12),
                   Card(
-                    color: AppColors.primarySoft,
+                    color: context.soft,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -409,9 +409,9 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                 for(var i = 0; i < stepsFor(r).length; i ++)
                   timelineStep(stepsFor(r)[i], i == stepsFor(r).length - 1, r),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'You will get an alert each time the status changes.',
-                  style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  style: TextStyle(fontSize: 12, color: context.faint),
                 )
               ]
             ]

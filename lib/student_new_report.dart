@@ -131,11 +131,11 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('New report'),
-            Text('Step 1 of 2', style: TextStyle(fontSize: 12, color: AppColors.muted))
+            Text('Step 1 of 2', style: TextStyle(fontSize: 12, color: context.faint))
           ],
         ),
         bottom: const StepBar(step: 1, total: 2),
@@ -193,16 +193,16 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
                             width: 90,
                             height: 90,
                             decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
+                              color: context.soft,
                               border: .all(color: AppColors.primary.withValues(alpha: 0.4)),
                               borderRadius: .circular(12)
                             ),
-                            child: const Column(
+                            child: Column(
                               mainAxisAlignment: .center,
                               children: [
-                                Icon(Icons.add_a_photo_outlined, color: AppColors.primary),
+                                Icon(Icons.add_a_photo_outlined, color: context.accent),
                                 SizedBox(height: 4),
-                                Text('Add photo', style: TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: .bold))
+                                Text('Add photo', style: TextStyle(fontSize: 12, color: context.accent, fontWeight: .bold))
                               ],
                             ),
                           ),
@@ -224,7 +224,7 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
                           avatar: Icon(
                             categoryLook(category['icon']).icon,
                             size: 16,
-                            color: selected ? Colors.white : AppColors.primary,
+                            color: selected ? Colors.white : context.accent,
                           ),
                           label: Text(category['name']),
                           selected: selectedCategory?['id'] == category['id'],
@@ -269,9 +269,9 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'Set by category. Admin can change it after review.',
-                            style: TextStyle(fontSize: 12, color: AppColors.muted),
+                            style: TextStyle(fontSize: 12, color: context.faint),
                           ),
                         ],
                       ),

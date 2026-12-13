@@ -120,9 +120,9 @@ class _RegisterPageState extends State<RegisterPage> {
                         style: TextStyle(fontSize: 28, fontWeight: .bold),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Reports you made are linked to your student ID, so maintenance can follow up with you.',
-                        style: TextStyle(color: AppColors.muted),
+                        style: TextStyle(color: context.faint),
                       ),
                       const SizedBox(height: 20),
                       TextFormField(
@@ -248,7 +248,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           return null;
                         },
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 24),
                       CheckboxListTile(
                           value: agreed,
                           onChanged: (value) {
@@ -256,7 +256,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               agreed = value ?? false;
                             });
                           },
-                          title: const Text('I agree to the campus reporting guidelines'),
+                          title: const Text('I agree to the campus reporting guidelines', style: TextStyle(fontSize: 15)),
                           controlAffinity: ListTileControlAffinity.leading,
                           contentPadding: EdgeInsets.zero
                       ),

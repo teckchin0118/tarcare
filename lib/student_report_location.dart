@@ -238,11 +238,11 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Column(
+        title: Column(
           crossAxisAlignment: .start,
           children: [
             Text('Where is it?'),
-            Text('Step 2 of 2', style: TextStyle(fontSize: 12, color: AppColors.muted))
+            Text('Step 2 of 2', style: TextStyle(fontSize: 12, color: context.faint))
           ],
         ),
         bottom: const StepBar(step: 2, total: 2),
@@ -255,9 +255,9 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
           child: Column(
             crossAxisAlignment: .stretch,
             children: [
-              const Text(
+              Text(
                 'Pick from the list. Your report goes straight to Facilities with this location.',
-                style: TextStyle(color: AppColors.muted),
+                style: TextStyle(color: context.faint),
               ),
               const SizedBox(height: 20),
               DropdownButtonFormField<String>(
@@ -313,21 +313,21 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
+                    color: context.soft,
                     border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                     borderRadius: BorderRadius.circular(14)
                   ),
                   child: Row(
                     crossAxisAlignment: .start,
                     children: [
-                      const Icon(Icons.warning_amber_rounded, color: AppColors.primary, size: 20),
+                      Icon(Icons.warning_amber_rounded, color: context.accent, size: 20),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'There is already an open report in this room: '
                           '"${similarReport!['title']}" (${similarReport!['code']}). '
                           'Check it is not the same problem before sending.',
-                          style: const TextStyle(fontSize: 13, color: AppColors.primary),
+                          style: TextStyle(fontSize: 13, color: context.accent),
                         ),
                       ),
                     ],

@@ -105,7 +105,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
   Widget draftCard(Map<String,Object?> draft) {
     final error = draft['last_error'] as String?;
     return Card(
-      color: Colors.amber.shade50,
+      color: AppColors.medium.withValues(alpha: 0.12),
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -131,15 +131,15 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
                   : 'Could not send: $error',
               style: TextStyle(
                 fontSize: 12,
-                color: error == null ? Colors.black54 : AppColors.critical,
+                color: error == null ? context.faint : AppColors.critical,
               ),
             ),
             const SizedBox(height: 10),
             Text(draft['title'] as String, style: const TextStyle(fontWeight: .w600)),
-            Text(draft['location'] as String, style: const TextStyle(color: AppColors.muted)),
+            Text(draft['location'] as String, style: TextStyle(color: context.faint)),
             Text(
               'Saved ${formatTime(draft['created_at'] as String)}',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              style: TextStyle(fontSize: 12, color: context.faint),
             ),
             Row(
               mainAxisAlignment: .end,
@@ -188,7 +188,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
               children: [
                 Text(
                   '${reports.length} reports, $fixedCount fixed',
-                  style: const TextStyle(color: AppColors.muted),
+                  style: TextStyle(color: context.faint),
                 ),
                 const SizedBox(height: 12),
                 ...drafts.map(draftCard),
@@ -219,7 +219,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
                   const Padding(
                       padding: EdgeInsets.only(top: 40),
                       child: Text(
-                        'No reports here yet. Tap + to report a problem.',
+                        'No reports here yet.',
                         textAlign: .center,
                       ),
                   ),

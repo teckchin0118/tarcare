@@ -84,9 +84,9 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
     return 'Good evening';
   }
 
-  int get criticalOpen {
+  int get stillOpen {
     return reports
-        .where((r) => r['severity'] == 'critical' && isOpenStatus(r['status']))
+        .where((r) => isOpenStatus(r['status']))
         .length;
   }
 
@@ -175,7 +175,7 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
           const SizedBox(height: 12),
           Row(
             children: [
-              campusStat('$criticalOpen', 'Critical open', const Color(0xFFFF9C9C)),
+              campusStat('$stillOpen', 'Still open', const Color(0xFFFF9C9C)),
               campusStat('$beingFixed', 'Being fixed', const Color(0xFFFFC98A)),
               campusStat('$fixedThisWeek', 'Fixed this week', const Color(0xFF8EDCB0)),
             ],
@@ -211,10 +211,10 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
                       children: [
                         CircleAvatar(
                           radius: 22,
-                          backgroundColor: AppColors.primarySoft,
+                          backgroundColor: context.soft,
                           child: Text(
                             initials(name),
-                            style: const TextStyle(color: AppColors.primary, fontWeight: .bold),
+                            style: TextStyle(color: context.accent, fontWeight: .bold),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -222,7 +222,7 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
                           child: Column(
                             crossAxisAlignment: .start,
                             children: [
-                              Text(greeting, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                              Text(greeting, style: TextStyle(color: context.faint, fontSize: 13)),
                               Text(
                                 shortName(name),
                                 style: const TextStyle(fontSize: 18, fontWeight: .bold),
@@ -231,8 +231,8 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
                           ),
                         ),
                         Material(
-                          color: Colors.white,
-                          shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
+                          color: context.surface,
+                          shape: StadiumBorder(side: BorderSide(color: context.line)),
                           child: InkWell(
                             customBorder: const StadiumBorder(),
                             onTap: openRewards,
@@ -277,12 +277,12 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
                     if (errorText != null)
                       Text(errorText!, style: const TextStyle(color: AppColors.critical)),
                     if (errorText == null && shownReports.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 24),
                         child: Text(
                           'No reports found.',
                           textAlign: .center,
-                          style: TextStyle(color: AppColors.muted),
+                          style: TextStyle(color: context.faint),
                         ),
                       ),
                     ...shownReports.map(

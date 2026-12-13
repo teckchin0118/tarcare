@@ -127,20 +127,20 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
               child: url == null
                   ? Container(
                 color: Colors.grey.shade200,
-                child: const Icon(Icons.image_not_supported, color: AppColors.muted),
+                child: Icon(Icons.image_not_supported, color: context.faint),
               )
                   : Image.network(
                 url,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stack) => Container(
                   color: Colors.grey.shade200,
-                  child: const Icon(Icons.broken_image, color: AppColors.muted),
+                  child: Icon(Icons.broken_image, color: context.faint),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text(label, style: TextStyle(fontSize: 12, color: context.faint)),
         ],
       ),
     );
@@ -176,7 +176,7 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
               '${r['code']} ${r['title']}',
               style: const TextStyle(fontSize: 16, fontWeight: .bold),
             ),
-            Text(details, style: const TextStyle(color: AppColors.muted)),
+            Text(details, style: TextStyle(color: context.faint)),
             const SizedBox(height: 24),
             const Text(
               'Is it really fixed?',
@@ -225,7 +225,7 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
                 ],
               ),
               if (stars > 0)
-                Text(starLabels[stars - 1], style: const TextStyle(color: AppColors.muted)),
+                Text(starLabels[stars - 1], style: TextStyle(color: context.faint)),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,

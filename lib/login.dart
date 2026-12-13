@@ -123,7 +123,7 @@ class _LoginPageState extends State<LoginPage> {
                             children: [
                               Row(
                                 children: [
-                                  Icon(Icons.shield_outlined, color: Colors.white, size: 18),
+                                  Icon(Icons.shield, color: Colors.white, size: 18),
                                   SizedBox(width: 6),
                                   Text(
                                     'TARCare',
@@ -156,11 +156,11 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Log in with your TAR UMT account',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.muted
+                      color: context.faint
                     ),
                   ),
                   const SizedBox(height: 20),

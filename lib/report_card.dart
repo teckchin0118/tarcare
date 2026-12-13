@@ -23,9 +23,9 @@ class ReportCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surface,
         borderRadius: .circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.line),
       ),
       clipBehavior: .antiAlias,
       child: Material(
@@ -52,9 +52,9 @@ class ReportCard extends StatelessWidget {
                                 children: [
                                   Text(
                                     report['code'],
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.muted,
+                                      color: context.faint,
                                       fontWeight: .w600,
                                     ),
                                   ),
@@ -72,13 +72,13 @@ class ReportCard extends StatelessWidget {
                               const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  const Icon(Icons.location_on_outlined, size: 14, color: AppColors.muted),
+                                  Icon(Icons.location_on_outlined, size: 14, color: context.faint),
                                   const SizedBox(width: 2),
                                   Expanded(
                                     child: Text(
                                       place,
                                       overflow: .ellipsis,
-                                      style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                                      style: TextStyle(fontSize: 13, color: context.faint),
                                     ),
                                   ),
                                 ],
@@ -94,7 +94,7 @@ class ReportCard extends StatelessWidget {
                                   ),
                                   Text(
                                     timeAgo(report['created_at']),
-                                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                                    style: TextStyle(fontSize: 12, color: context.faint),
                                   ),
                                 ],
                               ),

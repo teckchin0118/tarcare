@@ -345,7 +345,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           width: 90,
           height: 90,
           color: Colors.grey.shade200,
-          child: const Icon(Icons.broken_image, color: AppColors.muted),
+          child: Icon(Icons.broken_image, color: context.faint),
         ),
       ),
     );
@@ -373,7 +373,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
                 Expanded(
                   child: Text(
                     r['categories']?['name'] ?? '',
-                    style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: context.faint, fontWeight: FontWeight.w600),
                   ),
                 ),
                 SeverityPill(severity: r['severity']),
@@ -386,11 +386,11 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
             const SizedBox(height: 4),
             Text(
               r['rooms'] == null ? '' : formatLocation(r['rooms']),
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: context.faint),
             ),
             Text(
               'Reported ${formatTime(r['created_at'])}',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              style: TextStyle(fontSize: 12, color: context.faint),
             ),
             if (description.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -412,10 +412,10 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     return Card(
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: AppColors.primarySoft,
+          backgroundColor: context.soft,
           child: Text(
             initials(name),
-            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+            style: TextStyle(color: context.accent, fontWeight: FontWeight.bold),
           ),
         ),
         title: Text(name),
@@ -514,7 +514,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFE6EAE7),
+              color: context.track,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -526,7 +526,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: severity == s ? Colors.white : Colors.transparent,
+                          color: severity == s ? context.surface : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -534,7 +534,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: severity == s ? severityColor(s) : AppColors.muted,
+                            color: severity == s ? severityColor(s) : context.faint,
                           ),
                         ),
                       ),
@@ -544,9 +544,9 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Set by category. Change it if the student\'s report is more or less urgent.',
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
+            style: TextStyle(fontSize: 12, color: context.faint),
           ),
           sectionTitle('Technician (optional)'),
           technicianDropdown(),
@@ -601,7 +601,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
                   width: 90,
                   height: 90,
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.muted),
+                    border: Border.all(color: context.faint),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Column(
@@ -634,10 +634,10 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           ],
           sectionTitle('Student confirmation'),
           if (rating == null) ...[
-            const Text(
+            Text(
                   'Waiting for the student to confirm the fix. '
                   'If they say it is still broken, reopen the repair.',
-              style: TextStyle(color: AppColors.muted),
+              style: TextStyle(color: context.faint),
             ),
             const SizedBox(height: 16),
             noteField('Why reopen? (sent to the student)'),
@@ -720,7 +720,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
   Widget offlineLockedCard() {
     return Card(
       margin: const EdgeInsets.only(top: 16),
-      color: Colors.blueGrey.shade50,
+      color: context.track,
       child: const ListTile(
         leading: Icon(Icons.lock_outline),
         title: Text('Changes need internet'),

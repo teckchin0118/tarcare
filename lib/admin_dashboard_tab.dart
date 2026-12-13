@@ -137,9 +137,9 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +149,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
               style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color),
             ),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            Text(label, style: TextStyle(fontSize: 12, color: context.faint)),
           ],
         ),
       ),
@@ -163,9 +163,9 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +175,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
             child: SizedBox(
               height: 12,
               child: total == 0
-                  ? Container(color: AppColors.border)
+                  ? Container(color: context.line)
                   : Row(
                       children: [
                         for (final level in levels)
@@ -260,7 +260,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   if (adminName.isNotEmpty)
-                    Text(adminName, style: const TextStyle(color: AppColors.muted)),
+                    Text(adminName, style: TextStyle(color: context.faint)),
                 ],
               ),
             ],
@@ -291,7 +291,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
           ],
           Row(
             children: [
-              statBox('New, not reviewed', '${waiting.length}', AppColors.text),
+              statBox('New, not reviewed', '${waiting.length}', context.ink),
               const SizedBox(width: 8),
               statBox('In progress', '$inProgressCount', AppColors.primary),
             ],
@@ -327,12 +327,12 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
             ],
           ),
           if (waiting.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 16),
               child: Text(
                 'Nothing waiting. All new reports have been reviewed.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
+                style: TextStyle(color: context.faint),
               ),
             ),
           ...waiting.take(5).map(waitingTile),

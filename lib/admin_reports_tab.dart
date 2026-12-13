@@ -154,13 +154,13 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
             ],
           ),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
               'Sorted by severity, then oldest first',
-              style: TextStyle(fontSize: 12, color: AppColors.muted),
+              style: TextStyle(fontSize: 12, color: context.faint),
             ),
           ),
         ),
@@ -175,12 +175,12 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
                 if (errorText != null)
                   Text(errorText!, style: const TextStyle(color: AppColors.critical)),
                 if (errorText == null && list.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 40),
                     child: Text(
                       'No matching reports.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: context.faint),
                     ),
                   ),
                 ...list.map(reportTile),

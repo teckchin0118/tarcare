@@ -109,7 +109,6 @@ class _StudentPageState extends State<StudentPage> {
               elevation: 2,
               shape: RoundedRectangleBorder(
                 borderRadius: .circular(20),
-                side: const BorderSide(color: Colors.white, width: 4),
               ),
               child: const Icon(Icons.add, size: 32),
           ),

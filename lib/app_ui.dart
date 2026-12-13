@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:tarcare/local_db.dart';
 
 class AppColors {
   static const primary = Color(0xFF146C5E);
@@ -16,48 +17,129 @@ class AppColors {
   static const low = Color(0xFF2E9E5B);
 }
 
-ThemeData buildAppTheme() {
+class Palette {
+  const Palette({
+    required this.page,
+    required this.surface,
+    required this.line,
+    required this.ink,
+    required this.faint,
+    required this.soft,
+    required this.track,
+  });
+
+  final Color page;
+  final Color surface;
+  final Color line;
+  final Color ink;
+  final Color faint;
+  final Color soft;
+  final Color track;
+
+  static const light = Palette(
+    page: AppColors.background,
+    surface: Colors.white,
+    line: AppColors.border,
+    ink: AppColors.text,
+    faint: AppColors.muted,
+    soft: AppColors.primarySoft,
+    track: Color(0xFFE6EAE7),
+  );
+
+  static const dark = Palette(
+    page: Color(0xFF0F171E),
+    surface: Color(0xFF1A242D),
+    line: Color(0xFF2C3943),
+    ink: Color(0xFFE7ECEA),
+    faint: Color(0xFF9AA6A2),
+    soft: Color(0xFF173A34),
+    track: Color(0xFF26323C),
+  );
+}
+
+extension AppPalette on BuildContext {
+  Palette get palette {
+    return Theme.of(this).brightness == Brightness.dark ? Palette.dark : Palette.light;
+  }
+
+  Color get page => palette.page;
+  Color get surface => palette.surface;
+  Color get line => palette.line;
+  Color get ink => palette.ink;
+  Color get faint => palette.faint;
+  Color get soft => palette.soft;
+  Color get track => palette.track;
+  Color get accent => Theme.of(this).colorScheme.primary;
+}
+
+class ThemeController {
+  static final mode = ValueNotifier<ThemeMode>(ThemeMode.system);
+
+  static Future<void> load() async {
+    final saved = await LocalDb.readCache('theme_mode');
+    switch (saved?.data) {
+      case 'light':
+        mode.value = ThemeMode.light;
+      case 'dark':
+        mode.value = ThemeMode.dark;
+      default:
+        mode.value = ThemeMode.system;
+    }
+  }
+
+  static Future<void> change(ThemeMode value) async {
+    mode.value = value;
+    await LocalDb.saveCache('theme_mode', value.name);
+  }
+}
+
+ThemeData buildAppTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final p = dark ? Palette.dark : Palette.light;
+
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
-    primary: AppColors.primary,
+    brightness: brightness,
+    primary: dark ? const Color(0xFF3FA796) : AppColors.primary,
     onPrimary: Colors.white,
     secondary: AppColors.navy,
-    surface: Colors.white,
-    onSurface: AppColors.text,
+    surface: p.surface,
+    onSurface: p.ink,
     error: AppColors.critical,
   );
 
   final roundedBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(14),
-    borderSide: const BorderSide(color: AppColors.border),
+    borderSide: BorderSide(color: p.line),
   );
 
   return ThemeData(
+    brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.background,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.background,
-      foregroundColor: AppColors.text,
+    scaffoldBackgroundColor: p.page,
+    appBarTheme: AppBarTheme(
+      backgroundColor: p.page,
+      foregroundColor: p.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
         fontSize: 22,
         fontWeight: FontWeight.bold,
-        color: AppColors.text,
+        color: p.ink,
       ),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
+      color: p.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: p.line),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: p.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: roundedBorder,
       enabledBorder: roundedBorder,
@@ -70,8 +152,8 @@ ThemeData buildAppTheme() {
       focusedErrorBorder: roundedBorder.copyWith(
         borderSide: const BorderSide(color: AppColors.critical, width: 1.5),
       ),
-      prefixIconColor: AppColors.muted,
-      suffixIconColor: AppColors.muted,
+      prefixIconColor: p.faint,
+      suffixIconColor: p.faint,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -84,57 +166,59 @@ ThemeData buildAppTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        backgroundColor: Colors.white,
+        foregroundColor: scheme.primary,
+        backgroundColor: p.surface,
         minimumSize: const Size(64, 50),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: p.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: scheme.primary,
         textStyle: const TextStyle(fontWeight: FontWeight.bold),
       ),
     ),
     chipTheme: ChipThemeData(
       showCheckmark: false,
       shape: const StadiumBorder(),
-      side: const BorderSide(color: AppColors.border),
+      side: BorderSide(color: p.line),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       color: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return AppColors.navy;
-        return Colors.white;
+        if (states.contains(WidgetState.selected)) {
+          return dark ? AppColors.primary : AppColors.navy;
+        }
+        return p.surface;
       }),
       labelStyle: TextStyle(
         fontWeight: FontWeight.w600,
         color: WidgetStateColor.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return Colors.white;
-          return AppColors.text;
+          return p.ink;
         }),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      indicatorColor: AppColors.primarySoft,
+      backgroundColor: p.surface,
+      surfaceTintColor: p.surface,
+      indicatorColor: p.soft,
       height: 68,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return const TextStyle(
+          return TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: AppColors.primary,
+            color: scheme.primary,
           );
         }
-        return const TextStyle(fontSize: 12, color: AppColors.muted);
+        return TextStyle(fontSize: 12, color: p.faint);
       }),
       iconTheme: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return const IconThemeData(color: AppColors.primary);
+          return IconThemeData(color: scheme.primary);
         }
-        return const IconThemeData(color: AppColors.muted);
+        return IconThemeData(color: p.faint);
       }),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -143,28 +227,28 @@ ThemeData buildAppTheme() {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        backgroundColor: const Color(0xFFE6EAE7),
-        selectedBackgroundColor: Colors.white,
-        selectedForegroundColor: AppColors.text,
-        foregroundColor: AppColors.muted,
+        backgroundColor: p.track,
+        selectedBackgroundColor: p.surface,
+        selectedForegroundColor: p.ink,
+        foregroundColor: p.faint,
         side: BorderSide.none,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: p.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.surface,
       showDragHandle: true,
     ),
-    dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: AppColors.primary,
-      linearTrackColor: AppColors.border,
+    dividerTheme: DividerThemeData(color: p.line, space: 1),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: scheme.primary,
+      linearTrackColor: p.line,
     ),
-    listTileTheme: const ListTileThemeData(iconColor: AppColors.primary),
+    listTileTheme: ListTileThemeData(iconColor: scheme.primary),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.navy,
@@ -349,7 +433,7 @@ class StepBar extends StatelessWidget implements PreferredSizeWidget {
                 height: 6,
                 margin: EdgeInsets.only(right: i == total - 1 ? 0 : 6),
                 decoration: BoxDecoration(
-                  color: i < step ? AppColors.primary : AppColors.border,
+                  color: i < step ? AppColors.primary : context.line,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),

@@ -80,13 +80,13 @@ class _ChatPageState extends State<ChatPage> {
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surface,
           borderRadius: .circular(20),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.line),
         ),
         child: Text(
           formatDay(iso),
-          style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: .w600),
+          style: TextStyle(fontSize: 12, color: context.faint, fontWeight: .w600),
         ),
       ),
     );
@@ -105,14 +105,14 @@ class _ChatPageState extends State<ChatPage> {
         ),
         padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
         decoration: BoxDecoration(
-          color: mine ? AppColors.primary : Colors.white,
+          color: mine ? AppColors.primary : context.surface,
           borderRadius: .only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
             bottomLeft: Radius.circular(mine ? 16 : 4),
             bottomRight: Radius.circular(mine ? 4 : 16),
           ),
-          border: mine ? null : Border.all(color: AppColors.border),
+          border: mine ? null : Border.all(color: context.line),
         ),
         child: Wrap(
           alignment: .end,
@@ -121,11 +121,11 @@ class _ChatPageState extends State<ChatPage> {
           children: [
             Text(
               message['body'],
-              style: TextStyle(fontSize: 15, color: mine ? Colors.white : AppColors.text),
+              style: TextStyle(fontSize: 15, color: mine ? Colors.white : context.ink),
             ),
             Text(
               formatClock(message['created_at']),
-              style: TextStyle(fontSize: 11, color: mine ? Colors.white70 : AppColors.muted),
+              style: TextStyle(fontSize: 11, color: mine ? Colors.white70 : context.faint),
             ),
           ],
         ),
@@ -135,9 +135,9 @@ class _ChatPageState extends State<ChatPage> {
 
   Widget inputBar() {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.surface,
+        border: Border(top: BorderSide(color: context.line)),
       ),
       child: SafeArea(
         top: false,
@@ -149,7 +149,7 @@ class _ChatPageState extends State<ChatPage> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.background,
+                    color: context.page,
                     borderRadius: .circular(24),
                   ),
                   child: TextField(
@@ -201,9 +201,9 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.surface,
         titleSpacing: 0,
-        shape: const Border(bottom: BorderSide(color: AppColors.border)),
+        shape: Border(bottom: BorderSide(color: context.line)),
         title: Row(
           children: [
             CircleAvatar(
@@ -226,7 +226,7 @@ class _ChatPageState extends State<ChatPage> {
                   ),
                   Text(
                     widget.subtitle,
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: TextStyle(fontSize: 12, color: context.faint),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -252,13 +252,13 @@ class _ChatPageState extends State<ChatPage> {
 
                 final messages = snapshot.data!.reversed.toList();
                 if (messages.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Padding(
                       padding: EdgeInsets.all(24),
                       child: Text(
                         'No messages yet. Say hello about this report.',
                         textAlign: .center,
-                        style: TextStyle(color: AppColors.muted),
+                        style: TextStyle(color: context.faint),
                       ),
                     ),
                   );
