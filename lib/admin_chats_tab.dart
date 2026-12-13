@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/chat_page.dart';
@@ -13,7 +14,7 @@ class AdminChatsTab extends StatefulWidget {
 }
 
 class _AdminChatsTabState extends State<AdminChatsTab> {
-  static const accentColor = Color(0xFF128C7E);
+  static const accentColor = AppColors.primary;
 
   StreamSubscription<List<Map<String, dynamic>>>? messagesSub;
   List<Map<String, dynamic>> messages = [];
@@ -146,7 +147,7 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
             chatListTime(last['created_at']),
             style: TextStyle(
               fontSize: 12,
-              color: needsReply ? accentColor : Colors.grey,
+              color: needsReply ? accentColor : AppColors.muted,
               fontWeight: needsReply ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -158,13 +159,13 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
           Text(
             '${report['code']} ${report['title']}',
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           const SizedBox(height: 2),
           Row(
             children: [
               if (!needsReply) ...[
-                const Icon(Icons.done_all, size: 16, color: Colors.blue),
+                const Icon(Icons.done_all, size: 16, color: accentColor),
                 const SizedBox(width: 4),
               ],
               Expanded(
@@ -213,8 +214,6 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         tooltip: 'New chat',
-        backgroundColor: accentColor,
-        foregroundColor: Colors.white,
         onPressed: () {
           Navigator.push(
             context,
@@ -228,16 +227,9 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Search student, report or message',
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Colors.grey.shade100,
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
-                ),
+                prefixIcon: Icon(Icons.search),
               ),
               onChanged: (value) => setState(() => query = value),
             ),
@@ -251,7 +243,7 @@ class _AdminChatsTabState extends State<AdminChatsTab> {
                   'No chats yet. Tap the chat button below to message a student '
                       'about one of their reports.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: AppColors.muted),
                 ),
               ),
             )

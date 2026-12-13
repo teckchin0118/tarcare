@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 
 class StudentNotificationSettingsPage extends StatefulWidget {
@@ -76,7 +77,7 @@ class _StudentNotificationSettingsPageState extends State<StudentNotificationSet
           if (errorText != null)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(errorText!, style: const TextStyle(color: Colors.red)),
+              child: Text(errorText!, style: const TextStyle(color: AppColors.critical)),
             ),
           const SwitchListTile(
             value: true,

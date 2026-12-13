@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 
@@ -126,20 +127,20 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
               child: url == null
                   ? Container(
                 color: Colors.grey.shade200,
-                child: const Icon(Icons.image_not_supported, color: Colors.grey),
+                child: const Icon(Icons.image_not_supported, color: AppColors.muted),
               )
                   : Image.network(
                 url,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stack) => Container(
                   color: Colors.grey.shade200,
-                  child: const Icon(Icons.broken_image, color: Colors.grey),
+                  child: const Icon(Icons.broken_image, color: AppColors.muted),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
         ],
       ),
     );
@@ -175,7 +176,7 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
               '${r['code']} ${r['title']}',
               style: const TextStyle(fontSize: 16, fontWeight: .bold),
             ),
-            Text(details, style: const TextStyle(color: Colors.grey)),
+            Text(details, style: const TextStyle(color: AppColors.muted)),
             const SizedBox(height: 24),
             const Text(
               'Is it really fixed?',
@@ -217,14 +218,14 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
                       onPressed: () => setState(() => stars = i),
                       icon: Icon(
                         i <= stars ? Icons.star : Icons.star_border,
-                        color: Colors.amber,
+                        color: AppColors.points,
                         size: 36,
                       ),
                     ),
                 ],
               ),
               if (stars > 0)
-                Text(starLabels[stars - 1], style: const TextStyle(color: Colors.grey)),
+                Text(starLabels[stars - 1], style: const TextStyle(color: AppColors.muted)),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -255,14 +256,13 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
                 decoration: InputDecoration(
                   labelText: isFixed! ? 'Add a comment (optional)' : 'What is still wrong?',
                   alignLabelWithHint: true,
-                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 24),
               if (errorText != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(errorText!, style: const TextStyle(color: Colors.red)),
+                  child: Text(errorText!, style: const TextStyle(color: AppColors.critical)),
                 ),
               FilledButton(
                 onPressed: submitting ? null : (isFixed! ? confirm : stillBroken),

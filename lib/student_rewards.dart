@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
@@ -143,7 +144,7 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
               const SizedBox(height: 8),
               const Text(
                 'You can find it again under "My codes".',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ],
           ),
@@ -187,28 +188,29 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
     final progress = isTop ? 1.0 : (earned - start) / (next - start);
 
     return Card(
-      color: Colors.amber.shade50,
+      color: AppColors.navy,
+      shape: RoundedRectangleBorder(borderRadius: .circular(20)),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: .start,
           children: [
-            const Text('Your points', style: TextStyle(color: Colors.black54)),
+            const Text('Your points', style: TextStyle(color: Colors.white70)),
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.stars, color: Colors.amber.shade800, size: 32),
+                const PointsBadge(size: 32),
                 const SizedBox(width: 8),
                 Text(
                   formatPoints(points),
-                  style: const TextStyle(fontSize: 34, fontWeight: .bold),
+                  style: const TextStyle(fontSize: 34, fontWeight: .bold, color: Colors.white),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             Text(
               'Campus Guardian, ${levelNames[level]}',
-              style: const TextStyle(fontWeight: .w600),
+              style: const TextStyle(fontWeight: .w600, color: Colors.white),
             ),
             const SizedBox(height: 8),
             ClipRRect(
@@ -216,8 +218,8 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 8,
-                color: Colors.amber.shade700,
-                backgroundColor: Colors.amber.shade100,
+                color: AppColors.points,
+                backgroundColor: Colors.white24,
               ),
             ),
             const SizedBox(height: 6),
@@ -225,7 +227,7 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
               isTop
                   ? 'Top level reached. Thank you!'
                   : '${formatPoints(next - earned)} points to ${levelNames[level + 1]}',
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: const TextStyle(fontSize: 12, color: Colors.white60),
             ),
           ],
         ),
@@ -237,10 +239,10 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
-        backgroundColor: Colors.green.shade50,
+        backgroundColor: const Color(0xFFFBEFD6),
         child: Text(
           plus,
-          style: TextStyle(color: Colors.green.shade700, fontWeight: .bold, fontSize: 13),
+          style: const TextStyle(color: Color(0xFFA46A00), fontWeight: .bold, fontSize: 13),
         ),
       ),
       title: Text(label),
@@ -252,7 +254,7 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
     final enough = points >= cost;
     return Card(
       child: ListTile(
-        leading: const Icon(Icons.card_giftcard),
+        leading: const IconTile(icon: Icons.card_giftcard, color: AppColors.high),
         title: Text(reward['name']),
         subtitle: Text('${formatPoints(cost)} points'),
         trailing: FilledButton(
@@ -278,7 +280,7 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
             padding: const EdgeInsets.all(16),
             children: [
               if (errorText != null)
-                Text(errorText!, style: const TextStyle(color: Colors.red)),
+                Text(errorText!, style: const TextStyle(color: AppColors.critical)),
               pointsCard(),
               sectionTitle('How you earn'),
               earnRow('+25', 'Verified report'),
@@ -286,7 +288,7 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
               earnRow('+5', 'Photo attached'),
               sectionTitle('Redeem'),
               if (rewards.isEmpty)
-                const Text('No rewards right now.', style: TextStyle(color: Colors.grey)),
+                const Text('No rewards right now.', style: TextStyle(color: AppColors.muted)),
               ...rewards.map(rewardTile),
               if (codes.isNotEmpty) ...[
                 sectionTitle('My codes'),
@@ -306,7 +308,7 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
               if (history.isEmpty)
                 const Text(
                   'No points yet. Send a report to earn points.',
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: AppColors.muted),
                 ),
               for (final h in history)
                 ListTile(
@@ -317,7 +319,7 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
                     (h['delta'] as int) > 0 ? '+${h['delta']}' : '${h['delta']}',
                     style: TextStyle(
                       fontWeight: .bold,
-                      color: (h['delta'] as int) > 0 ? Colors.green.shade700 : Colors.red.shade700,
+                      color: (h['delta'] as int) > 0 ? AppColors.low : AppColors.critical,
                     ),
                   ),
                 ),

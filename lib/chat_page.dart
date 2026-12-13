@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
+import 'package:tarcare/app_ui.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({
@@ -22,11 +23,6 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
 
-  static const headerColor = Color(0xFF075E54);
-  static const sendColor = Color(0xFF128C7E);
-  static const backgroundColor = Color(0xFFECE5DD);
-  static const myBubbleColor = Color(0xFFDCF8C6);
-  static const dayChipColor = Color(0xFFE1F2FB);
 
   final messageCtrl = TextEditingController();
 
@@ -84,12 +80,13 @@ class _ChatPageState extends State<ChatPage> {
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: dayChipColor,
-          borderRadius: .circular(8),
+          color: Colors.white,
+          borderRadius: .circular(20),
+          border: Border.all(color: AppColors.border),
         ),
         child: Text(
           formatDay(iso),
-          style: const TextStyle(fontSize: 12, color: Colors.black54),
+          style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: .w600),
         ),
       ),
     );
@@ -106,28 +103,29 @@ class _ChatPageState extends State<ChatPage> {
           left: mine ? 60 : 0,
           right: mine ? 0 : 60,
         ),
-        padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+        padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
         decoration: BoxDecoration(
-          color: mine ? myBubbleColor : Colors.white,
+          color: mine ? AppColors.primary : Colors.white,
           borderRadius: .only(
-            topLeft: const Radius.circular(12),
-            topRight: const Radius.circular(12),
-            bottomLeft: Radius.circular(mine ? 12 : 2),
-            bottomRight: Radius.circular(mine ? 2 : 12),
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(mine ? 16 : 4),
+            bottomRight: Radius.circular(mine ? 4 : 16),
           ),
-          boxShadow: const [
-            BoxShadow(color: Colors.black12, blurRadius: 1, offset: Offset(0, 1)),
-          ],
+          border: mine ? null : Border.all(color: AppColors.border),
         ),
         child: Wrap(
           alignment: .end,
           crossAxisAlignment: .end,
           spacing: 8,
           children: [
-            Text(message['body'], style: const TextStyle(fontSize: 15)),
+            Text(
+              message['body'],
+              style: TextStyle(fontSize: 15, color: mine ? Colors.white : AppColors.text),
+            ),
             Text(
               formatClock(message['created_at']),
-              style: const TextStyle(fontSize: 11, color: Colors.black45),
+              style: TextStyle(fontSize: 11, color: mine ? Colors.white70 : AppColors.muted),
             ),
           ],
         ),
@@ -137,7 +135,10 @@ class _ChatPageState extends State<ChatPage> {
 
   Widget inputBar() {
     return Container(
-      color: backgroundColor,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -148,7 +149,7 @@ class _ChatPageState extends State<ChatPage> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.background,
                     borderRadius: .circular(24),
                   ),
                   child: TextField(
@@ -158,8 +159,11 @@ class _ChatPageState extends State<ChatPage> {
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => send(),
                     decoration: const InputDecoration(
-                      hintText: 'Message',
+                      hintText: 'Type a message',
+                      filled: false,
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
@@ -171,7 +175,7 @@ class _ChatPageState extends State<ChatPage> {
               const SizedBox(width: 6),
               CircleAvatar(
                 radius: 24,
-                backgroundColor: sendColor,
+                backgroundColor: AppColors.primary,
                 child: IconButton(
                   onPressed: sending ? null : send,
                   icon: sending
@@ -183,7 +187,7 @@ class _ChatPageState extends State<ChatPage> {
                       color: Colors.white,
                     ),
                   )
-                      : const Icon(Icons.send, color: Colors.white),
+                      : const Icon(Icons.send_rounded, color: Colors.white),
                 ),
               ),
             ],
@@ -196,19 +200,18 @@ class _ChatPageState extends State<ChatPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: headerColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.white,
         titleSpacing: 0,
+        shape: const Border(bottom: BorderSide(color: AppColors.border)),
         title: Row(
           children: [
             CircleAvatar(
               radius: 18,
-              backgroundColor: Colors.white24,
+              backgroundColor: AppColors.navy,
               child: Text(
                 widget.avatarText,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: .bold),
               ),
             ),
             const SizedBox(width: 10),
@@ -218,12 +221,12 @@ class _ChatPageState extends State<ChatPage> {
                 children: [
                   Text(
                     widget.title,
-                    style: const TextStyle(fontSize: 16),
+                    style: const TextStyle(fontSize: 16, fontWeight: .bold),
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     widget.subtitle,
-                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -255,7 +258,7 @@ class _ChatPageState extends State<ChatPage> {
                       child: Text(
                         'No messages yet. Say hello about this report.',
                         textAlign: .center,
-                        style: TextStyle(color: Colors.black54),
+                        style: TextStyle(color: AppColors.muted),
                       ),
                     ),
                   );

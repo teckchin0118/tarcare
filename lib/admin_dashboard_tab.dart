@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
+import 'package:tarcare/report_card.dart';
 import 'package:tarcare/admin_review_report.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
@@ -38,7 +40,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
 
       final rows = await supabase
           .from('reports')
-          .select('id, code, title, severity, status, created_at, fixed_at, rooms(block, level, room)')
+          .select('id, code, title, severity, status, created_at, fixed_at, rooms(block, level, room), categories(icon)')
           .order('created_at', ascending: true);
 
       final stars = await supabase.from('ratings').select('stars');
@@ -133,65 +135,92 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
   Widget statBox(String label, String value, Color color) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 12)),
-            const SizedBox(height: 4),
             Text(
               value,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color),
             ),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
           ],
         ),
       ),
     );
   }
 
-  Widget severityCount(String severity) {
-    final color = severityColor(severity);
-    return Chip(
-      avatar: CircleAvatar(backgroundColor: color, radius: 6),
-      label: Text('${openCount(severity)} ${severityLabel(severity)}'),
-      backgroundColor: color.withValues(alpha: 0.08),
-      side: BorderSide.none,
+  Widget severityBar() {
+    const levels = ['critical', 'high', 'medium', 'low'];
+    final total = levels.fold<int>(0, (sum, s) => sum + openCount(s));
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 12,
+              child: total == 0
+                  ? Container(color: AppColors.border)
+                  : Row(
+                      children: [
+                        for (final level in levels)
+                          if (openCount(level) > 0)
+                            Expanded(
+                              flex: openCount(level),
+                              child: Container(color: severityColor(level)),
+                            ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            children: [
+              for (final level in levels)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: severityColor(level),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${openCount(level)} ${severityLabel(level)}',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   Widget waitingTile(Map<String, dynamic> r) {
-    final color = severityColor(r['severity']);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        onTap: () => openReport(r),
-        leading: Container(width: 6, height: 40, color: color),
-        title: Text(
-          r['title'],
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          '${r['code']}  ${r['rooms'] == null ? '' : formatLocation(r['rooms'])}',
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              severityLabel(r['severity']),
-              style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12),
-            ),
-            Text(timeAgo(r['created_at']), style: const TextStyle(fontSize: 12, color: Colors.grey)),
-          ],
-        ),
-      ),
-    );
+    return ReportCard(report: r, onTap: () => openReport(r));
   }
 
   @override
@@ -211,10 +240,17 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
         children: [
           if (offlineSince != null) OfflineBanner(savedAt: offlineSince!),
           if (errorText != null)
-            Text(errorText!, style: const TextStyle(color: Colors.red)),
+            Text(errorText!, style: const TextStyle(color: AppColors.critical)),
           Row(
             children: [
-              const CircleAvatar(child: Text('FM')),
+              const CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.navy,
+                child: Text(
+                  'FM',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                ),
+              ),
               const SizedBox(width: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,7 +260,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   if (adminName.isNotEmpty)
-                    Text(adminName, style: const TextStyle(color: Colors.grey)),
+                    Text(adminName, style: const TextStyle(color: AppColors.muted)),
                 ],
               ),
             ],
@@ -232,8 +268,12 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
           const SizedBox(height: 16),
           if (critical.isNotEmpty) ...[
             Card(
-              color: Colors.red.shade700,
+              color: AppColors.critical,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 onTap: () => openReport(critical.first),
                 leading: const Icon(Icons.warning_amber_rounded, color: Colors.white),
                 title: Text(
@@ -251,17 +291,17 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
           ],
           Row(
             children: [
-              statBox('New, not reviewed', '${waiting.length}', Colors.blueGrey),
+              statBox('New, not reviewed', '${waiting.length}', AppColors.text),
               const SizedBox(width: 8),
-              statBox('In progress', '$inProgressCount', Colors.orange.shade800),
+              statBox('In progress', '$inProgressCount', AppColors.primary),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              statBox('Fixed this week', '$fixedThisWeekCount', Colors.green),
+              statBox('Fixed this week', '$fixedThisWeekCount', AppColors.low),
               const SizedBox(width: 8),
-              statBox('Average rating', averageRating, Colors.amber.shade800),
+              statBox('Average rating', averageRating, AppColors.medium),
             ],
           ),
           const SizedBox(height: 20),
@@ -270,16 +310,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              severityCount('critical'),
-              severityCount('high'),
-              severityCount('medium'),
-              severityCount('low'),
-            ],
-          ),
+          severityBar(),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -301,7 +332,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
               child: Text(
                 'Nothing waiting. All new reports have been reviewed.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: AppColors.muted),
               ),
             ),
           ...waiting.take(5).map(waitingTile),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/chat_page.dart';
@@ -92,16 +93,9 @@ class _AdminNewChatPageState extends State<AdminNewChatPage> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               autofocus: true,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Search student, student ID or report',
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Colors.grey.shade100,
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
-                ),
+                prefixIcon: Icon(Icons.search),
               ),
               onChanged: (value) => setState(() => query = value),
             ),
@@ -112,7 +106,7 @@ class _AdminNewChatPageState extends State<AdminNewChatPage> {
               alignment: Alignment.centerLeft,
               child: Text(
                 'Choose the report you want to talk about',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ),
           ),
@@ -127,7 +121,7 @@ class _AdminNewChatPageState extends State<AdminNewChatPage> {
                   if (errorText != null)
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(errorText!, style: const TextStyle(color: Colors.red)),
+                      child: Text(errorText!, style: const TextStyle(color: AppColors.critical)),
                     ),
                   if (errorText == null && list.isEmpty)
                     const Padding(
@@ -135,7 +129,7 @@ class _AdminNewChatPageState extends State<AdminNewChatPage> {
                       child: Text(
                         'No matching reports.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey),
+                        style: TextStyle(color: AppColors.muted),
                       ),
                     ),
                   for (final r in list)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/student_report_detail.dart';
 import 'package:tarcare/report_card.dart';
@@ -40,7 +41,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
     try {
       final rows = await supabase
           .from('reports')
-          .select('id, code, title, severity, status, created_at, rooms(block, level, room), ratings(stars)')
+          .select('id, code, title, severity, status, created_at, rooms(block, level, room), categories(icon), ratings(stars)')
           .eq('student_id', supabase.auth.currentUser!.id)
           .order('created_at', ascending: false);
 
@@ -130,15 +131,15 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
                   : 'Could not send: $error',
               style: TextStyle(
                 fontSize: 12,
-                color: error == null ? Colors.black54 : Colors.red.shade700,
+                color: error == null ? Colors.black54 : AppColors.critical,
               ),
             ),
             const SizedBox(height: 10),
             Text(draft['title'] as String, style: const TextStyle(fontWeight: .w600)),
-            Text(draft['location'] as String, style: const TextStyle(color: Colors.grey)),
+            Text(draft['location'] as String, style: const TextStyle(color: AppColors.muted)),
             Text(
               'Saved ${formatTime(draft['created_at'] as String)}',
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
             ),
             Row(
               mainAxisAlignment: .end,
@@ -187,7 +188,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
               children: [
                 Text(
                   '${reports.length} reports, $fixedCount fixed',
-                  style: const TextStyle(color: Colors.grey),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
                 const SizedBox(height: 12),
                 ...drafts.map(draftCard),
@@ -213,7 +214,7 @@ class _StudentReportsTabState extends State<StudentReportsTab> {
                 ),
                 const SizedBox(height: 12),
                 if(errorText != null)
-                  Text(errorText!, style: const TextStyle(color: Colors.red)),
+                  Text(errorText!, style: const TextStyle(color: AppColors.critical)),
                 if(errorText == null && shownReports.isEmpty)
                   const Padding(
                       padding: EdgeInsets.only(top: 40),

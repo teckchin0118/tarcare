@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/student_chat.dart';
@@ -32,7 +33,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
     try {
       final row = await supabase
           .from('reports')
-          .select('*, rooms(block, level, room), categories(name), technicians(name, phone, specialty)')
+          .select('*, rooms(block, level, room), categories(name, icon), technicians(name, phone, specialty)')
           .eq('id', widget.reportId)
           .single();
 
@@ -116,6 +117,27 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
     }
   }
 
+  Widget progressBar(String status) {
+    final reached = status == 'rejected' ? 1 : statusSteps.indexOf(status) + 1;
+    return Row(
+      children: [
+        for (var i = 0; i < statusSteps.length; i++)
+          Expanded(
+            child: Container(
+              height: 6,
+              margin: EdgeInsets.only(right: i == statusSteps.length - 1 ? 0 : 4),
+              decoration: BoxDecoration(
+                color: i < reached
+                    ? (status == 'rejected' ? AppColors.critical : AppColors.primary)
+                    : AppColors.border,
+                borderRadius: .circular(3),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget infoCard(Map<String,dynamic> r) {
     final String description = r['description'] ?? '';
     return Card(
@@ -126,38 +148,39 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
             children: [
               Row(
                 children: [
-                  Text(
-                    severityLabel(r['severity']),
-                    style: TextStyle(
-                      color: severityColor(r['severity']),
-                      fontWeight: .bold
+                  CategoryTile(icon: r['categories']?['icon'], size: 44),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      r['categories']?['name'] ?? '',
+                      style: const TextStyle(color: AppColors.muted, fontWeight: .w600),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    r['categories']?['name'] ?? '',
-                    style: const TextStyle(color: Colors.grey),
-                  ),
-                  const Spacer(),
-                  Text(
-                    statusLabel(r['status']),
-                    style: TextStyle(
-                      color: statusColor(r['status']),
-                      fontWeight: .w600
-                    ),
-                  )
+                  SeverityPill(severity: r['severity']),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
                 r['title'],
-                style: const TextStyle(fontSize: 18, fontWeight: .bold),
+                style: const TextStyle(fontSize: 20, fontWeight: .bold),
               ),
               const SizedBox(height: 4),
-              Text(
-                r['rooms'] == null ? '' : formatLocation(r['rooms']),
-                style: const TextStyle(color: Colors.grey),
+              Row(
+                children: [
+                  const Icon(Icons.location_on_outlined, size: 16, color: AppColors.muted),
+                  const SizedBox(width: 2),
+                  Expanded(
+                    child: Text(
+                      r['rooms'] == null ? '' : formatLocation(r['rooms']),
+                      style: const TextStyle(color: AppColors.muted),
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 12),
+              progressBar(r['status']),
+              const SizedBox(height: 8),
+              StatusDot(status: r['status']),
               if(description.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(description)
@@ -176,7 +199,10 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
         : '$specialty technician, Facilities Dept.';
     return Card(
       child: ListTile(
-        leading: CircleAvatar(child: Text(initials(name))),
+        leading: CircleAvatar(
+          backgroundColor: AppColors.navy,
+          child: Text(initials(name), style: const TextStyle(color: Colors.white, fontWeight: .bold)),
+        ),
         title: Text(name),
         subtitle: Text(t['phone'] == null ? role : '$role\n${t['phone']}'),
         isThreeLine: t['phone'] != null,
@@ -218,7 +244,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                         ),
                         Text(
                           p['kind'] == 'proof' ? 'After' : 'Before',
-                          style: const TextStyle(fontSize: 11, color: Colors.grey),
+                          style: const TextStyle(fontSize: 11, color: AppColors.muted),
                         )
                       ],
                     ),
@@ -234,7 +260,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
     final entry = historyFor(status);
     final done = entry != null;
     final rejected = status == 'rejected';
-    final Color doneColor = rejected ? Colors.red.shade700 : Colors.green;
+    final Color doneColor = rejected ? AppColors.critical : AppColors.primary;
 
     final lines = <String>[];
     if(entry != null) {
@@ -259,14 +285,14 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
           children: [
             Icon(
               rejected ? Icons.cancel : (done ? Icons.check_circle : Icons.radio_button_unchecked),
-              color: done ? doneColor : Colors.grey,
-              size: 22,
+              color: done ? doneColor : AppColors.border,
+              size: 24,
             ),
             if(!isLast)
               Container(
                 width: 2,
                 height: 40,
-                color: done ? doneColor : Colors.grey.shade300,
+                color: done ? doneColor : AppColors.border,
               )
           ],
         ),
@@ -279,13 +305,13 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                 stepTitle(status),
                 style: TextStyle(
                   fontWeight: .w600,
-                    color: rejected ? Colors.red.shade700 : (done ? Colors.black : Colors.grey)
+                    color: rejected ? AppColors.critical : (done ? AppColors.text : AppColors.muted)
                 ),
               ),
               ...lines.map(
                   (line) => Text(
                     line,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
                   )
               )
             ],
@@ -310,7 +336,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
             padding: const EdgeInsets.all(16),
             children: [
               if(errorText != null)
-                Text(errorText!, style: const TextStyle(color: Colors.red)),
+                Text(errorText!, style: const TextStyle(color: AppColors.critical)),
               if(r != null) ...[
                 infoCard(r),
                 if (r['status'] == 'fixed' &&
@@ -318,7 +344,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                     rating == null) ...[
                   const SizedBox(height: 12),
                   Card(
-                    color: Colors.green.shade50,
+                    color: AppColors.primarySoft,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -348,7 +374,10 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                   const SizedBox(height: 12),
                   Card(
                     child: ListTile(
-                      leading: const CircleAvatar(child: Text('FM')),
+                      leading: const CircleAvatar(
+                        backgroundColor: AppColors.navy,
+                        child: Text('FM', style: TextStyle(color: Colors.white, fontWeight: .bold)),
+                      ),
                       title: const Text('Facilities Maintenance'),
                       subtitle: const Text('Chat about this report'),
                       trailing: const Icon(Icons.chevron_right),
@@ -382,7 +411,7 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
                 const SizedBox(height: 12),
                 const Text(
                   'You will get an alert each time the status changes.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  style: TextStyle(fontSize: 12, color: AppColors.muted),
                 )
               ]
             ]

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/register.dart';
 import 'package:tarcare/start_page.dart';
+import 'package:tarcare/app_ui.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -14,6 +15,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
 
   bool loading = false;
+  bool hidePassword = true;
   String? errorText;
 
   final userIdCtrl = TextEditingController();
@@ -89,17 +91,65 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  const Text(
-                    'TARCare',
-                    style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: .bold
+                  Container(
+                    height: 220,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: .circular(24),
+                    ),
+                    child: const Stack(
+                      children: [
+                        Positioned(
+                          right: 70,
+                          top: 20,
+                          child: Icon(Icons.location_on, color: AppColors.critical, size: 40),
+                        ),
+                        Positioned(
+                          left: 40,
+                          top: 60,
+                          child: Icon(Icons.location_on, color: AppColors.points, size: 36),
+                        ),
+                        Positioned(
+                          right: 20,
+                          top: 90,
+                          child: Icon(Icons.location_on, color: Color(0xFF4CC38A), size: 36),
+                        ),
+                        Align(
+                          alignment: .bottomLeft,
+                          child: Column(
+                            mainAxisSize: .min,
+                            crossAxisAlignment: .start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.shield_outlined, color: Colors.white, size: 18),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'TARCare',
+                                    style: TextStyle(color: Colors.white, fontWeight: .bold),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: 6),
+                              Text(
+                                'Spot it. Report it.\nGet it fixed.',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 26,
+                                  height: 1.15,
+                                  fontWeight: .bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Text('Spot it. Report it. Get it fixed.'),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 28),
                   const Text(
-                    'Welcome Back',
+                    'Welcome back',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: .bold
@@ -107,16 +157,18 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Login with your TARUMT account',
+                    'Log in with your TAR UMT account',
                     style: TextStyle(
-                      fontSize: 13
+                      fontSize: 13,
+                      color: AppColors.muted
                     ),
                   ),
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: userIdCtrl,
-                    decoration: InputDecoration(
-                        labelText: 'User ID'
+                    decoration: const InputDecoration(
+                        labelText: 'User ID',
+                        prefixIcon: Icon(Icons.person_outline)
                     ),
                     validator: (value) {
                       if(value == null || value.trim().isEmpty) {
@@ -128,9 +180,14 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: pwdCtrl,
-                    obscureText: true,
+                    obscureText: hidePassword,
                     decoration: InputDecoration(
-                      labelText: 'Password'
+                      labelText: 'Password',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        onPressed: () => setState(() => hidePassword = !hidePassword),
+                        icon: Icon(hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      ),
                     ),
                     validator: (value) {
                       if(value == null || value.trim().isEmpty) {
@@ -142,13 +199,13 @@ class _LoginPageState extends State<LoginPage> {
                       return null;
                     },
                   ),
-                  const SizedBox(height:40),
+                  const SizedBox(height: 28),
                   if(errorText != null)
                     Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Text(
                           errorText!,
-                          style: const TextStyle(color: Colors.red),
+                          style: const TextStyle(color: AppColors.critical),
                         ),
                     ),
                   FilledButton(
@@ -156,7 +213,7 @@ class _LoginPageState extends State<LoginPage> {
                       child: loading ? const SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       ) : const Text('Log in')
                   ),
                   const SizedBox(height: 12),

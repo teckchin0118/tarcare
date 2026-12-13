@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
@@ -104,7 +105,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create your account')),
+      appBar: AppBar(),
       body: SafeArea(
           child: SingleChildScrollView(
             child: Padding(
@@ -114,11 +115,22 @@ class _RegisterPageState extends State<RegisterPage> {
                   child: Column(
                     crossAxisAlignment: .stretch,
                     children: [
-                      const Text('Reports you made are linked to your student ID, so maintenance can follow up with you.'),
+                      const Text(
+                        'Create your account',
+                        style: TextStyle(fontSize: 28, fontWeight: .bold),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Reports you made are linked to your student ID, so maintenance can follow up with you.',
+                        style: TextStyle(color: AppColors.muted),
+                      ),
                       const SizedBox(height: 20),
                       TextFormField(
                         controller: nameCtrl,
-                        decoration: const InputDecoration(labelText: 'Full Name'),
+                        decoration: const InputDecoration(
+                          labelText: 'Full Name',
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
                         validator: (value) {
                           if(value == null || value.trim().isEmpty) {
                             return 'Please enter your Name';
@@ -133,7 +145,8 @@ class _RegisterPageState extends State<RegisterPage> {
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
                             labelText: 'Student ID',
-                            hintText: '24XXXXX'
+                            hintText: '24XXXXX',
+                            prefixIcon: Icon(Icons.badge_outlined)
                         ),
                         validator: (value) {
                           if(value == null || value.trim().isEmpty) {
@@ -151,7 +164,8 @@ class _RegisterPageState extends State<RegisterPage> {
                         keyboardType: TextInputType.emailAddress,
                         decoration: const InputDecoration(
                             labelText: 'Student Email',
-                            hintText: '24XXXXX@student.tarc.edu.my'
+                            hintText: '24XXXXX@student.tarc.edu.my',
+                            prefixIcon: Icon(Icons.mail_outline)
                         ),
                         validator: (value) {
                           final expected = '${idCtrl.text.trim()}@student.tarc.edu.my';
@@ -166,7 +180,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
-                          decoration: const InputDecoration(labelText: 'Faculty'),
+                          decoration: const InputDecoration(
+                            labelText: 'Faculty',
+                            prefixIcon: Icon(Icons.school_outlined),
+                          ),
                           items: faculties.map(
                                   (item) => DropdownMenuItem(
                                       value: item,
@@ -191,6 +208,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         obscureText: true,
                         decoration: const InputDecoration(
                             labelText: 'Password',
+                          prefixIcon: Icon(Icons.lock_outline),
                           helperText: 'At least 8 characters with number and special character'
                         ),
                         validator: (value) {
@@ -219,7 +237,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       TextFormField(
                         controller: confirmCtrl,
                         obscureText: true,
-                        decoration: const InputDecoration(labelText: 'Confirm Password'),
+                        decoration: const InputDecoration(
+                          labelText: 'Confirm Password',
+                          prefixIcon: Icon(Icons.lock_outline),
+                        ),
                         validator: (value) {
                           if(value != pwdCtrl.text) {
                             return 'Password does not match';
@@ -245,7 +266,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Text(
                             errorText!,
-                            style: const TextStyle(color: Colors.red),
+                            style: const TextStyle(color: AppColors.critical),
                           ),
                         ),
                       FilledButton(

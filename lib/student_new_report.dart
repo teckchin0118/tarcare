@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/student_report_location.dart';
@@ -134,9 +135,10 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('New report'),
-            Text('Step 1 of 2', style: TextStyle(fontSize: 12))
+            Text('Step 1 of 2', style: TextStyle(fontSize: 12, color: AppColors.muted))
           ],
         ),
+        bottom: const StepBar(step: 1, total: 2),
       ),
       body: loading ? const Center(
         child: CircularProgressIndicator()
@@ -191,15 +193,16 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
                             width: 90,
                             height: 90,
                             decoration: BoxDecoration(
-                              border: .all(color: Colors.grey),
-                              borderRadius: .circular(8)
+                              color: AppColors.primarySoft,
+                              border: .all(color: AppColors.primary.withValues(alpha: 0.4)),
+                              borderRadius: .circular(12)
                             ),
                             child: const Column(
                               mainAxisAlignment: .center,
                               children: [
-                                Icon(Icons.add_a_photo),
+                                Icon(Icons.add_a_photo_outlined, color: AppColors.primary),
                                 SizedBox(height: 4),
-                                Text('Add photo', style: TextStyle(fontSize: 12))
+                                Text('Add photo', style: TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: .bold))
                               ],
                             ),
                           ),
@@ -216,7 +219,13 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
                     spacing: 8,
                     runSpacing: 8,
                     children: categories.map((category) {
+                      final selected = selectedCategory?['id'] == category['id'];
                       return ChoiceChip(
+                          avatar: Icon(
+                            categoryLook(category['icon']).icon,
+                            size: 16,
+                            color: selected ? Colors.white : AppColors.primary,
+                          ),
                           label: Text(category['name']),
                           selected: selectedCategory?['id'] == category['id'],
                           onSelected: (selected) {
@@ -234,18 +243,38 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
                         'Severity',
                         style: TextStyle(fontWeight: .bold),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      severityLabel(selectedCategory!['severity']),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: .bold,
-                        color: severityColor(selectedCategory!['severity'])
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: severityColor(selectedCategory!['severity']).withValues(alpha: 0.1),
+                        border: .all(color: severityColor(selectedCategory!['severity']).withValues(alpha: 0.5)),
+                        borderRadius: .circular(14),
                       ),
-                    ),
-                    const Text(
-                      'Set by category. Admin can change it after review.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      child: Column(
+                        crossAxisAlignment: .start,
+                        children: [
+                          Row(
+                            children: [
+                              SeverityPill(severity: selectedCategory!['severity']),
+                              const Spacer(),
+                              Text(
+                                'Auto',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: .bold,
+                                  color: severityColor(selectedCategory!['severity']),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Set by category. Admin can change it after review.',
+                            style: TextStyle(fontSize: 12, color: AppColors.muted),
+                          ),
+                        ],
+                      ),
                     )
                   ],
                   const SizedBox(height: 20),
@@ -270,8 +299,7 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
                     decoration: const InputDecoration(
                       labelText: 'Description',
                       hintText: 'Water is dripping onto the desks and wetting my laptop.',
-                      alignLabelWithHint: true,
-                      border: OutlineInputBorder()
+                      alignLabelWithHint: true
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -280,7 +308,7 @@ class _StudentNewReportPageState extends State<StudentNewReportPage> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
                         errorText!,
-                        style: const TextStyle(color: Colors.red),
+                        style: const TextStyle(color: AppColors.critical),
                       ),
                     ),
                   FilledButton(

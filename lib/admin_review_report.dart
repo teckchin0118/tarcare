@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
@@ -53,7 +54,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     try {
       final row = await supabase
           .from('reports')
-          .select('*, rooms(block, level, room), categories(name), technicians(id, name, phone, specialty), profiles(full_name, student_id)')
+          .select('*, rooms(block, level, room), categories(name, icon), technicians(id, name, phone, specialty), profiles(full_name, student_id)')
           .eq('id', widget.reportId)
           .single();
 
@@ -230,20 +231,13 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     );
   }
 
-  Future<void> startRepairing() async {
-    await runAction(
-          () => updateReport(withNote({'status': 'repairing'})),
-      'Status updated to Repairing',
-    );
-  }
-
   Future<void> reopenRepair() async {
     if (noteController.text.trim().isEmpty) {
       showMessage('Write why the repair is reopened, so the student knows.');
       return;
     }
     await runAction(
-          () => updateReport(withNote({'status': 'repairing'})),
+          () => updateReport(withNote({'status': 'assigned'})),
       'Repair reopened. Upload a new proof photo when it is fixed.',
     );
   }
@@ -351,7 +345,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           width: 90,
           height: 90,
           color: Colors.grey.shade200,
-          child: const Icon(Icons.broken_image, color: Colors.grey),
+          child: const Icon(Icons.broken_image, color: AppColors.muted),
         ),
       ),
     );
@@ -374,29 +368,29 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           children: [
             Row(
               children: [
-                Text(
-                  severityLabel(r['severity']),
-                  style: TextStyle(color: severityColor(r['severity']), fontWeight: FontWeight.bold),
+                CategoryTile(icon: r['categories']?['icon'], size: 44),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    r['categories']?['name'] ?? '',
+                    style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Text(r['categories']?['name'] ?? '', style: const TextStyle(color: Colors.grey)),
-                const Spacer(),
-                Text(
-                  statusLabel(r['status']),
-                  style: TextStyle(color: statusColor(r['status']), fontWeight: FontWeight.w600),
-                ),
+                SeverityPill(severity: r['severity']),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(r['title'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Text(r['title'], style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            StatusDot(status: r['status']),
             const SizedBox(height: 4),
             Text(
               r['rooms'] == null ? '' : formatLocation(r['rooms']),
-              style: const TextStyle(color: Colors.grey),
+              style: const TextStyle(color: AppColors.muted),
             ),
             Text(
               'Reported ${formatTime(r['created_at'])}',
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
             ),
             if (description.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -417,7 +411,13 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     final String studentId = r['profiles']?['student_id'] ?? '';
     return Card(
       child: ListTile(
-        leading: CircleAvatar(child: Text(initials(name))),
+        leading: CircleAvatar(
+          backgroundColor: AppColors.primarySoft,
+          child: Text(
+            initials(name),
+            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+          ),
+        ),
         title: Text(name),
         subtitle: Text(
           [
@@ -448,7 +448,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: free ? Colors.green.shade700 : Colors.orange.shade800,
+        color: free ? AppColors.low : AppColors.high,
       ),
     );
   }
@@ -459,7 +459,6 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       initialValue: technicianId,
       decoration: const InputDecoration(
         labelText: 'Assign technician',
-        border: OutlineInputBorder(),
       ),
       isExpanded: true,
       items: technicians.map((t) => DropdownMenuItem<int>(
@@ -490,7 +489,6 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       decoration: InputDecoration(
         labelText: label,
         alignLabelWithHint: true,
-        border: const OutlineInputBorder(),
       ),
     );
   }
@@ -513,21 +511,42 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
       case 'submitted':
         return [
           sectionTitle('Severity'),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final s in ['low', 'medium', 'high', 'critical'])
-                ChoiceChip(
-                  label: Text(severityLabel(s)),
-                  selected: severity == s,
-                  selectedColor: severityColor(s).withValues(alpha: 0.25),
-                  onSelected: saving ? null : (_) => setState(() => severity = s),
-                ),
-            ],
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE6EAE7),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                for (final s in ['low', 'medium', 'high', 'critical'])
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: saving ? null : () => setState(() => severity = s),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: severity == s ? Colors.white : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          severityLabel(s),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: severity == s ? severityColor(s) : AppColors.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
+          const SizedBox(height: 6),
           const Text(
             'Set by category. Change it if the student\'s report is more or less urgent.',
-            style: TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           sectionTitle('Technician (optional)'),
           technicianDropdown(),
@@ -538,7 +557,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.critical),
                   onPressed: saving ? null : reject,
                   child: const Text('Reject'),
                 ),
@@ -565,12 +584,6 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
         ];
 
       case 'assigned':
-        return [
-          sectionTitle('Update status'),
-          noteField('Note to student (optional)'),
-          const SizedBox(height: 16),
-          mainButton('Start repairing', startRepairing),
-        ];
 
       case 'repairing':
         final proofs = photosOf('proof');
@@ -588,7 +601,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
                   width: 90,
                   height: 90,
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey),
+                    border: Border.all(color: AppColors.muted),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Column(
@@ -624,7 +637,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
             const Text(
                   'Waiting for the student to confirm the fix. '
                   'If they say it is still broken, reopen the repair.',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: AppColors.muted),
             ),
             const SizedBox(height: 16),
             noteField('Why reopen? (sent to the student)'),
@@ -642,9 +655,9 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
         return [
           const SizedBox(height: 16),
           Card(
-            color: Colors.red.shade50,
+            color: AppColors.critical.withValues(alpha: 0.08),
             child: ListTile(
-              leading: Icon(Icons.block, color: Colors.red.shade700),
+              leading: Icon(Icons.block, color: AppColors.critical),
               title: const Text('Not accepted'),
               subtitle: Text(r['admin_note'] ?? ''),
             ),
@@ -676,7 +689,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
             for (var i = 1; i <= 5; i++)
               Icon(
                 i <= stars ? Icons.star : Icons.star_border,
-                color: Colors.amber,
+                color: AppColors.points,
               ),
             const SizedBox(width: 8),
             Text('$stars / 5', style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -773,7 +786,7 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
           children: [
             if (offlineSince != null) OfflineBanner(savedAt: offlineSince!),
             if (errorText != null)
-              Text(errorText!, style: const TextStyle(color: Colors.red)),
+              Text(errorText!, style: const TextStyle(color: AppColors.critical)),
             if (r != null) ...[
               infoCard(r),
               studentCard(r),

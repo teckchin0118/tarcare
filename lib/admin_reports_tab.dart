@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/report_card.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/admin_review_report.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
@@ -18,7 +20,6 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
     'New': 'submitted',
     'Reviewed': 'reviewed',
     'Assigned': 'assigned',
-    'Repairing': 'repairing',
     'Fixed': 'fixed',
     'Not accepted': 'rejected',
   };
@@ -40,7 +41,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
     try {
       final rows = await supabase
           .from('reports')
-          .select('id, code, title, severity, status, created_at, rooms(block, level, room), profiles(full_name, student_id)')
+          .select('id, code, title, severity, status, created_at, rooms(block, level, room), categories(icon), profiles(full_name, student_id)')
           .order('created_at', ascending: true);
 
       await LocalDb.saveCache('admin_reports', rows);
@@ -108,46 +109,10 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
   }
 
   Widget reportTile(Map<String, dynamic> r) {
-    final color = severityColor(r['severity']);
-    final location = r['rooms'] == null ? '' : formatLocation(r['rooms']);
-    final student = r['profiles']?['full_name'] ?? '';
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        onTap: () => openReport(r),
-        leading: Container(width: 6, height: 48, color: color),
-        title: Row(
-          children: [
-            Text(r['code'], style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(width: 8),
-            Text(
-              timeAgo(r['created_at']),
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            const Spacer(),
-            Text(
-              statusLabel(r['status']),
-              style: TextStyle(
-                fontSize: 12,
-                color: statusColor(r['status']),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(r['title'], overflow: TextOverflow.ellipsis),
-            Text(
-              [location, student].where((s) => s.toString().isNotEmpty).join('  ·  '),
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12),
-            ),
-          ],
-        ),
-      ),
+    return ReportCard(
+      report: r,
+      note: r['profiles']?['full_name'],
+      onTap: () => openReport(r),
     );
   }
 
@@ -167,8 +132,6 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
             decoration: InputDecoration(
               hintText: 'Search ID, block or student',
               prefixIcon: const Icon(Icons.search),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              contentPadding: const EdgeInsets.symmetric(vertical: 0),
             ),
             onChanged: (value) => setState(() => query = value),
           ),
@@ -197,7 +160,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
             alignment: Alignment.centerLeft,
             child: Text(
               'Sorted by severity, then oldest first',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ),
         ),
@@ -210,14 +173,14 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
               children: [
                 if (offlineSince != null) OfflineBanner(savedAt: offlineSince!),
                 if (errorText != null)
-                  Text(errorText!, style: const TextStyle(color: Colors.red)),
+                  Text(errorText!, style: const TextStyle(color: AppColors.critical)),
                 if (errorText == null && list.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 40),
                     child: Text(
                       'No matching reports.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                   ),
                 ...list.map(reportTile),

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 
 Color severityColor(String severity) {
   switch (severity) {
     case 'critical':
-      return Colors.red;
+      return AppColors.critical;
     case 'high':
-      return Colors.amber.shade800;
+      return AppColors.high;
     case 'medium':
-      return Colors.yellow;
+      return AppColors.medium;
     default:
-      return Colors.green;
+      return AppColors.low;
   }
 }
 
@@ -39,19 +40,19 @@ String statusLabel(String status) {
 Color statusColor(String status) {
   switch (status) {
     case 'submitted':
-      return Colors.blueGrey;
+      return AppColors.medium;
     case 'reviewed':
-      return Colors.indigo;
+      return const Color(0xFF3E6FA8);
     case 'assigned':
-      return Colors.purple;
+      return AppColors.primary;
     case 'repairing':
-      return Colors.orange.shade800;
+      return AppColors.primary;
     case 'fixed':
-      return Colors.green;
+      return AppColors.low;
     case 'rejected':
-      return Colors.red.shade700;
+      return AppColors.critical;
     default:
-      return Colors.grey;
+      return AppColors.muted;
   }
 }
 
@@ -61,7 +62,7 @@ String formatLocation(Map<String,dynamic> room) {
       .join(', ');
 }
 
-const statusSteps = ['submitted', 'reviewed', 'assigned', 'repairing', 'fixed'];
+const statusSteps = ['submitted', 'reviewed', 'assigned', 'fixed'];
 
 String formatTime(String iso) {
   final d = DateTime.parse(iso).toLocal();

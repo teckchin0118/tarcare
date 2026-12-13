@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/student_report_detail.dart';
@@ -63,71 +64,128 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
   IconData kindIcon(String kind) {
     switch (kind) {
       case 'campus':
-        return Icons.warning_amber;
+        return Icons.warning_amber_rounded;
       case 'rewards':
-        return Icons.stars;
+        return Icons.card_giftcard;
       default:
-        return Icons.build;
+        return Icons.build_outlined;
     }
   }
 
   Color kindColor(String kind) {
     switch (kind) {
       case 'campus':
-        return Colors.red;
+        return AppColors.critical;
       case 'rewards':
-        return Colors.amber.shade800;
+        return AppColors.medium;
       default:
-        return Colors.blue;
+        return AppColors.primary;
     }
   }
 
-  Widget filterChip(String value, String label, List<Map<String, dynamic>> all) {
+  Widget filterTab(String value, String label, List<Map<String, dynamic>> all) {
     final unread =
         all.where((n) => n['kind'] == value && n['is_read'] == false).length;
+    final selected = filter == value;
 
-    return ChoiceChip(
-      label: Text(unread > 0 ? '$label $unread' : label),
-      selected: filter == value,
-      onSelected: (_) => setState(() => filter = value),
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => filter = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: .circular(10),
+          ),
+          child: Text(
+            unread > 0 ? '$label $unread' : label,
+            textAlign: .center,
+            style: TextStyle(
+              fontWeight: selected ? .bold : .w500,
+              color: selected ? AppColors.text : AppColors.muted,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   Widget alertTile(Map<String, dynamic> alert) {
     final unread = alert['is_read'] == false;
     final String kind = alert['kind'] ?? 'report';
+    final needsConfirm = (alert['title'] as String).endsWith('Fixed, please confirm');
 
-    return Card(
-      color: unread ? Colors.blue.shade50 : null,
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        onTap: () => openAlert(alert),
-        leading: CircleAvatar(
-          backgroundColor: kindColor(kind).withValues(alpha: 0.15),
-          child: Icon(kindIcon(kind), color: kindColor(kind)),
-        ),
-        title: Text(
-          alert['title'],
-          style: TextStyle(
-            fontWeight: unread ? .bold : .normal,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: .circular(16),
+        border: Border.all(color: unread ? AppColors.primary.withValues(alpha: 0.35) : AppColors.border),
+      ),
+      clipBehavior: .antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => openAlert(alert),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: .start,
+              children: [
+                IconTile(icon: kindIcon(kind), color: kindColor(kind)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: .start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              alert['title'],
+                              style: TextStyle(fontWeight: unread ? .bold : .w500),
+                            ),
+                          ),
+                          if (unread)
+                            Container(
+                              width: 8,
+                              height: 8,
+                              margin: const EdgeInsets.only(left: 6),
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: .circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        alert['body'] ?? '',
+                        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                      ),
+                      if (needsConfirm) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 38,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(minimumSize: const Size(0, 38)),
+                            onPressed: () => openAlert(alert),
+                            child: const Text('Confirm fix'),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  timeAgo(alert['created_at']),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+              ],
+            ),
           ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: .start,
-          children: [
-            Text(alert['body'] ?? ''),
-            if ((alert['title'] as String).endsWith('Fixed, please confirm')) ...[
-              const SizedBox(height: 6),
-              FilledButton.tonal(
-                onPressed: () => openAlert(alert),
-                child: const Text('Confirm fix'),
-              ),
-            ],
-          ],
-        ),
-        trailing: Text(
-          timeAgo(alert['created_at']),
-          style: const TextStyle(fontSize: 12, color: Colors.grey),
         ),
       ),
     );
@@ -163,19 +221,29 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  filterChip('report', 'My reports', all),
-                  filterChip('campus', 'Campus', all),
-                  filterChip('rewards', 'Rewards', all),
-                ],
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE6EAE7),
+                  borderRadius: .circular(12),
+                ),
+                child: Row(
+                  children: [
+                    filterTab('report', 'My reports', all),
+                    filterTab('campus', 'Campus', all),
+                    filterTab('rewards', 'Rewards', all),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               if (shown.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 40),
-                  child: Text('No alerts here yet.', textAlign: .center),
+                  child: Text(
+                    'No alerts here yet.',
+                    textAlign: .center,
+                    style: TextStyle(color: AppColors.muted),
+                  ),
                 ),
               ...shown.map((alert) => alertTile(alert)),
             ],

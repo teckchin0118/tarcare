@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/student_report_sent.dart';
@@ -241,9 +242,10 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
           crossAxisAlignment: .start,
           children: [
             Text('Where is it?'),
-            Text('Step 2 of 2', style: TextStyle(fontSize: 12))
+            Text('Step 2 of 2', style: TextStyle(fontSize: 12, color: AppColors.muted))
           ],
         ),
+        bottom: const StepBar(step: 2, total: 2),
       ),
       body: loading ? const Center(
           child: CircularProgressIndicator()
@@ -254,7 +256,8 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
             crossAxisAlignment: .stretch,
             children: [
               const Text(
-                'Pick from the list. Your report goes straight to Facilities with this location.'
+                'Pick from the list. Your report goes straight to Facilities with this location.',
+                style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 20),
               DropdownButtonFormField<String>(
@@ -310,14 +313,24 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.amber.shade50,
-                    border: Border.all(color: Colors.amber),
-                    borderRadius: BorderRadius.circular(8)
+                    color: AppColors.primarySoft,
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                    borderRadius: BorderRadius.circular(14)
                   ),
-                  child: Text(
-                        'There is already an open report in this room: '
-                        '"${similarReport!['title']}" (${similarReport!['code']}. '
-                        'Check it is not the same problem before sending.'
+                  child: Row(
+                    crossAxisAlignment: .start,
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: AppColors.primary, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'There is already an open report in this room: '
+                          '"${similarReport!['title']}" (${similarReport!['code']}). '
+                          'Check it is not the same problem before sending.',
+                          style: const TextStyle(fontSize: 13, color: AppColors.primary),
+                        ),
+                      ),
+                    ],
                   ),
                 )
               ],
@@ -327,7 +340,7 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
                     padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     errorText!,
-                    style: const TextStyle(color: Colors.red),
+                    style: const TextStyle(color: AppColors.critical),
                   ),
                 ),
               FilledButton(

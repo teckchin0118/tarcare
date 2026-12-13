@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tarcare/app_ui.dart';
 import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/login.dart';
@@ -91,14 +92,31 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
     );
   }
 
-  Widget statBox(String value, String label) {
+  Widget statBox(String value, String label, {bool showPoints = false}) {
     return Expanded(
-      child: Column(
-        children: [
-          Text(value, style: const TextStyle(fontSize: 22, fontWeight: .bold)),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-        ],
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: .circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: .start,
+          children: [
+            Row(
+              children: [
+                if (showPoints) ...[
+                  const PointsBadge(),
+                  const SizedBox(width: 6),
+                ],
+                Text(value, style: const TextStyle(fontSize: 22, fontWeight: .bold)),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          ],
+        ),
       ),
     );
   }
@@ -110,19 +128,27 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
       if (yearText != null) yearText!,
     ].where((s) => s.isNotEmpty).join(', ');
 
-    return Column(
+    return Row(
       children: [
         CircleAvatar(
-          radius: 40,
+          radius: 34,
+          backgroundColor: AppColors.primarySoft,
           child: Text(
             name.isEmpty ? '?' : initials(name),
-            style: const TextStyle(fontSize: 26),
+            style: const TextStyle(fontSize: 22, color: AppColors.primary, fontWeight: .bold),
           ),
         ),
-        const SizedBox(height: 12),
-        Text(name, style: const TextStyle(fontSize: 20, fontWeight: .bold)),
-        Text(profile?['student_id'] ?? '', style: const TextStyle(color: Colors.grey)),
-        if (details.isNotEmpty) Text(details, style: const TextStyle(color: Colors.grey)),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Text(name, style: const TextStyle(fontSize: 20, fontWeight: .bold)),
+              Text(profile?['student_id'] ?? '', style: const TextStyle(color: AppColors.muted)),
+              if (details.isNotEmpty) Text(details, style: const TextStyle(color: AppColors.muted)),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -142,20 +168,17 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
           children: [
             if (errorText != null)
-              Text(errorText!, style: const TextStyle(color: Colors.red)),
+              Text(errorText!, style: const TextStyle(color: AppColors.critical)),
             header(),
             const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Row(
-                  children: [
-                    statBox('${reports.length}', 'Reports made'),
-                    statBox('$fixedCount', 'Fixed'),
-                    statBox(shortPoints(points), 'Points'),
-                  ],
-                ),
-              ),
+            Row(
+              children: [
+                statBox('${reports.length}', 'Reports made'),
+                const SizedBox(width: 8),
+                statBox('$fixedCount', 'Fixed'),
+                const SizedBox(width: 8),
+                statBox(shortPoints(points), 'Points', showPoints: true),
+              ],
             ),
             const SizedBox(height: 16),
             Row(
@@ -175,21 +198,19 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
             if (reports.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('No reports yet.', style: TextStyle(color: Colors.grey)),
+                child: Text('No reports yet.', style: TextStyle(color: AppColors.muted)),
               ),
             for (final r in reports.take(2))
               Card(
                 child: ListTile(
                   onTap: () => openPage(StudentReportDetailPage(reportId: r['id'])),
-                  title: Text(r['title'], overflow: TextOverflow.ellipsis),
-                  trailing: Text(
-                    reportStatus(r),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: .w600,
-                      color: statusColor(r['status']),
-                    ),
+                  title: Text(
+                    r['title'],
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: .bold),
                   ),
+                  subtitle: StatusDot(status: r['status'], label: reportStatus(r)),
+                  trailing: const Icon(Icons.chevron_right),
                 ),
               ),
             const SizedBox(height: 16),
@@ -197,22 +218,22 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.stars_outlined),
+                    leading: const IconTile(icon: Icons.card_giftcard, color: AppColors.medium, size: 36),
                     title: const Text('Rewards'),
                     trailing: Text('${formatPoints(points)} P'),
                     onTap: () => openPage(const StudentRewardsPage()),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.notifications_outlined),
+                    leading: const IconTile(icon: Icons.notifications_outlined, color: AppColors.primary, size: 36),
                     title: const Text('Notification settings'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => openPage(const StudentNotificationSettingsPage()),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: Icon(Icons.logout, color: Colors.red.shade700),
-                    title: Text('Log out', style: TextStyle(color: Colors.red.shade700)),
+                    leading: const IconTile(icon: Icons.logout, color: AppColors.critical, size: 36),
+                    title: const Text('Log out', style: TextStyle(color: AppColors.critical)),
                     onTap: logout,
                   ),
                 ],
