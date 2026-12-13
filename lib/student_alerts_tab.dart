@@ -16,6 +16,7 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
   late final Stream<List<Map<String, dynamic>>> alertsStream;
   String filter = 'report';
   Set<String> confirmable = {};
+  Set<dynamic> latestFixedAlerts = {};
 
   @override
   void initState() {
@@ -137,7 +138,7 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
   Widget alertTile(Map<String, dynamic> alert) {
     final unread = alert['is_read'] == false;
     final String kind = alert['kind'] ?? 'report';
-    final needsConfirm = (alert['title'] as String).endsWith('Fixed, please confirm') &&
+    final needsConfirm = latestFixedAlerts.contains(alert['id']) &&
         confirmable.contains(alert['report_id']);
 
     return Container(
@@ -241,6 +242,15 @@ class _StudentAlertsTabState extends State<StudentAlertsTab> {
 
           final all = snapshot.data!;
           final shown = all.where((n) => n['kind'] == filter).toList();
+
+          final seenReports = <dynamic>{};
+          latestFixedAlerts = {};
+          for (final n in all) {
+            if ((n['title'] as String).endsWith('Fixed, please confirm') &&
+                seenReports.add(n['report_id'])) {
+              latestFixedAlerts.add(n['id']);
+            }
+          }
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),

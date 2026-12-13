@@ -257,16 +257,20 @@ class _StudentReportDetailPageState extends State<StudentReportDetailPage> {
   }
 
   Widget timelineStep(String status, bool isLast, Map<String,dynamic> r) {
+    final steps = stepsFor(r);
     final entry = historyFor(status);
-    final done = entry != null;
+    final done = entry != null && steps.indexOf(status) <= steps.indexOf(r['status']);
     final rejected = status == 'rejected';
     final Color doneColor = rejected ? AppColors.critical : AppColors.primary;
 
     final lines = <String>[];
-    if(entry != null) {
+    if(done) {
       lines.add(formatTime(entry['created_at']));
       if(status == 'assigned' && r['technicians'] != null) {
         lines.add(r['technicians']['name']);
+      }
+      if (status == 'assigned' && r['still_broken_at'] != null) {
+        lines.add('Reopened, you said it was still broken');
       }
       if((entry['note'] ?? '').toString().isNotEmpty) {
         lines.add(entry['note']);

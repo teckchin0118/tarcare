@@ -68,11 +68,17 @@ class _StudentPageState extends State<StudentPage> {
     super.dispose();
   }
 
-  void openNewReport() {
-    Navigator.push(
+  Future<void> openNewReport() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const StudentNewReportPage())
     );
+    if (!mounted) return;
+    setState(() {
+      homeVersion++;
+      reportsVersion++;
+      profileVersion++;
+    });
   }
 
   @override

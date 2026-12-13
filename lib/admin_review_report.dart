@@ -231,25 +231,6 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
     );
   }
 
-  Future<void> reopenRepair() async {
-    if (noteController.text.trim().isEmpty) {
-      showMessage('Write why the repair is reopened, so the student knows.');
-      return;
-    }
-    final reason = noteController.text.trim();
-    await runAction(() async {
-      final ok = await updateReport(withNote({'status': 'assigned'}));
-      if (!ok) return false;
-      try {
-        await supabase.from('messages').insert({
-          'report_id': widget.reportId,
-          'body': 'Repair reopened: $reason',
-        });
-      } catch (_) {}
-      return true;
-    }, 'Repair reopened. Upload a new proof photo when it is fixed.');
-  }
-
   Future<void> markFixed() async {
     await runAction(
           () => updateReport(withNote({'status': 'fixed'})),
@@ -720,14 +701,6 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
               'Waiting for the student to confirm the fix. '
                   'If they say it is still broken, the report goes back to Assigned by itself.',
               style: TextStyle(color: context.faint),
-            ),
-            const SizedBox(height: 16),
-            noteField('Note to student:'),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: saving ? null : reopenRepair,
-              icon: const Icon(Icons.replay),
-              label: const Text('Reopen repair'),
             ),
           ] else
             ratingView(),
