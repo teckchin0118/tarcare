@@ -5,7 +5,7 @@ import 'package:tarcare/report_utils.dart';
 import 'package:tarcare/login.dart';
 import 'package:tarcare/student_report_detail.dart';
 import 'package:tarcare/student_rewards.dart';
-import 'package:tarcare/student_settings.dart';
+import 'package:tarcare/app_settings.dart';
 
 class StudentProfileTab extends StatefulWidget {
   const StudentProfileTab({super.key, this.onSeeAllReports});
@@ -215,7 +215,7 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
                     leading: const IconTile(icon: Icons.settings_outlined, color: AppColors.primary, size: 36),
                     title: const Text('Settings'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openPage(const StudentSettingsPage()),
+                    onTap: () => openPage(const SettingsPage()),
                   ),
                   const Divider(height: 1),
                   ListTile(

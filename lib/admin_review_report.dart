@@ -776,36 +776,39 @@ class _AdminReviewReportPageState extends State<AdminReviewReportPage> {
             ),
         ],
       ),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-        onRefresh: loadReport,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (offlineSince != null) OfflineBanner(savedAt: offlineSince!),
-            if (errorText != null)
-              Text(errorText!, style: const TextStyle(color: AppColors.critical)),
-            if (r != null) ...[
-              infoCard(r),
-              studentCard(r),
-              if (r['technicians'] != null)
-                Card(
-                  child: ListTile(
-                    leading: CircleAvatar(child: Text(initials(r['technicians']['name']))),
-                    title: Text(techTitle(r['technicians'])),
-                    subtitle: Text(r['technicians']['phone'] ?? 'Technician'),
-                    trailing: availability(r['technicians']['id'] as int),
+      body: SafeArea(
+        top: false,
+        child: loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+          onRefresh: loadReport,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (offlineSince != null) OfflineBanner(savedAt: offlineSince!),
+              if (errorText != null)
+                Text(errorText!, style: const TextStyle(color: AppColors.critical)),
+              if (r != null) ...[
+                infoCard(r),
+                studentCard(r),
+                if (r['technicians'] != null)
+                  Card(
+                    child: ListTile(
+                      leading: CircleAvatar(child: Text(initials(r['technicians']['name']))),
+                      title: Text(techTitle(r['technicians'])),
+                      subtitle: Text(r['technicians']['phone'] ?? 'Technician'),
+                      trailing: availability(r['technicians']['id'] as int),
+                    ),
                   ),
-                ),
-              if (offlineSince == null)
-                ...actionSection(r)
-              else
-                offlineLockedCard(),
-              historySection(),
+                if (offlineSince == null)
+                  ...actionSection(r)
+                else
+                  offlineLockedCard(),
+                historySection(),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

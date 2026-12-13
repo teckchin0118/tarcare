@@ -249,9 +249,12 @@ ThemeData buildAppTheme(Brightness brightness) {
       linearTrackColor: p.line,
     ),
     listTileTheme: ListTileThemeData(iconColor: scheme.primary),
-    snackBarTheme: const SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.navy,
+      backgroundColor: dark ? const Color(0xFF2C3943) : AppColors.navy,
+      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+      actionTextColor: AppColors.points,
+      closeIconColor: Colors.white70,
     ),
   );
 }

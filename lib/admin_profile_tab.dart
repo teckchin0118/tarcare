@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:tarcare/login.dart';
 import 'package:tarcare/supabase_config.dart';
+import 'package:tarcare/app_settings.dart';
+import 'package:tarcare/app_ui.dart';
 
 class AdminProfileTab extends StatefulWidget {
   const AdminProfileTab({super.key});
@@ -172,9 +174,27 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: const Text('Settings'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const SettingsPage()),
+                );
+              },
+            ),
+          ),
           const SizedBox(height: 20),
-          ElevatedButton.icon(
+          OutlinedButton.icon(
             onPressed: logout,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.critical,
+              side: const BorderSide(color: AppColors.critical),
+            ),
             icon: const Icon(Icons.logout),
             label: const Text('Sign out'),
           ),

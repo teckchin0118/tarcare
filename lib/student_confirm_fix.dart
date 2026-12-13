@@ -4,7 +4,7 @@ import 'package:tarcare/supabase_config.dart';
 import 'package:tarcare/report_utils.dart';
 
 const repairTags = ['Fast response', 'Friendly', 'Clean work', 'Kept me updated'];
-const starLabels =['Very bad', 'Bad', 'OK', 'Good', 'Excellent'];
+const starLabels =['Very bad', 'Bad', 'Ok', 'Good', 'Excellent'];
 
 class StudentConfirmFixPage extends StatefulWidget {
   const StudentConfirmFixPage({
@@ -47,7 +47,7 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
   Future<void> confirm() async {
     if (stars == 0) {
       setState(() {
-        errorText = 'Please rate the service';
+        errorText = 'Please rate the service.';
       });
       return;
     }
@@ -146,6 +146,47 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
     );
   }
 
+  Widget choiceButton(bool value, String label, IconData icon, Color color) {
+    final selected = isFixed == value;
+    return Expanded(
+      child: InkWell(
+        borderRadius: .circular(14),
+        onTap: () {
+          setState(() {
+            isFixed = selected ? null : value;
+            errorText = null;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: selected ? color.withValues(alpha: 0.12) : context.surface,
+            borderRadius: .circular(14),
+            border: .all(
+              color: selected ? color : context.line,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: .center,
+            children: [
+              Icon(icon, size: 18, color: selected ? color : context.faint),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: .bold,
+                  color: selected ? color : context.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.report;
@@ -183,27 +224,12 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
               style: TextStyle(fontSize: 16, fontWeight: .bold),
             ),
             const SizedBox(height: 8),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(
-                  value: true,
-                  label: Text("Yes, it's fixed"),
-                  icon: Icon(Icons.check),
-                ),
-                ButtonSegment(
-                  value: false,
-                  label: Text('Still broken'),
-                  icon: Icon(Icons.close),
-                ),
+            Row(
+              children: [
+                choiceButton(true, "Yes, it's fixed", Icons.check, AppColors.low),
+                const SizedBox(width: 10),
+                choiceButton(false, 'Still broken', Icons.close, AppColors.critical),
               ],
-              selected: isFixed == null ? <bool>{} : {isFixed!},
-              emptySelectionAllowed: true,
-              onSelectionChanged: (selection) {
-                setState(() {
-                  isFixed = selection.isEmpty ? null : selection.first;
-                  errorText = null;
-                });
-              },
             ),
             if (isFixed == true) ...[
               const SizedBox(height: 24),
