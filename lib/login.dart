@@ -22,6 +22,7 @@ class _LoginPageState extends State<LoginPage> {
   final pwdCtrl = TextEditingController();
 
   final formKey = GlobalKey<FormState>();
+  AutovalidateMode autoValidate = AutovalidateMode.disabled;
 
   @override
   void dispose() {
@@ -31,13 +32,17 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> login() async {
+    setState(() {
+      errorText = null;
+      autoValidate = AutovalidateMode.onUserInteraction;
+    });
+
     if(!formKey.currentState!.validate()) {
       return;
     }
 
     setState(() {
       loading = true;
-      errorText = null;
     });
 
     try {
@@ -90,6 +95,7 @@ class _LoginPageState extends State<LoginPage> {
             padding: const EdgeInsets.all(20),
             child: Form(
               key: formKey,
+              autovalidateMode: autoValidate,
               child: Column(
                 crossAxisAlignment: .stretch,
                 children: [

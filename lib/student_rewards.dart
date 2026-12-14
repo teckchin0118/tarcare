@@ -97,6 +97,44 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
     }
   }
 
+  Future<void> showCode({
+    required String title,
+    required String rewardName,
+    required String code,
+    String? note,
+  }) {
+    return showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: .min,
+          children: [
+            Text('Show this code at the counter for $rewardName:'),
+            const SizedBox(height: 16),
+            SelectableText(
+              code,
+              style: const TextStyle(fontSize: 28, fontWeight: .bold, letterSpacing: 4),
+            ),
+            if (note != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                note,
+                style: TextStyle(fontSize: 12, color: context.faint),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> redeem(Map<String, dynamic> reward) async {
     final sure = await showDialog<bool>(
       context: context,
@@ -128,33 +166,11 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
       );
       await loadRewards();
       if (!mounted) return;
-      await showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Redeemed!'),
-          content: Column(
-            mainAxisSize: .min,
-            children: [
-              Text('Show this code at the counter for ${result['reward']}:'),
-              const SizedBox(height: 16),
-              SelectableText(
-                result['code'],
-                style: const TextStyle(fontSize: 28, fontWeight: .bold, letterSpacing: 4),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'You can find it again under "My codes".',
-                style: TextStyle(fontSize: 12, color: context.faint),
-              ),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
+      await showCode(
+        title: 'Redeemed!',
+        rewardName: result['reward'],
+        code: result['code'],
+        note: 'You can find it again under "My codes".',
       );
     } on PostgrestException catch (e) {
       if (!mounted) return;
@@ -298,9 +314,11 @@ class _StudentRewardsPageState extends State<StudentRewardsPage> {
                     leading: const Icon(Icons.confirmation_number_outlined),
                     title: Text(c['rewards']?['name'] ?? 'Reward'),
                     subtitle: Text(formatDay(c['created_at'])),
-                    trailing: SelectableText(
-                      c['code'],
-                      style: const TextStyle(fontWeight: .bold, letterSpacing: 2),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showCode(
+                      title: 'Your code',
+                      rewardName: c['rewards']?['name'] ?? 'this reward',
+                      code: c['code'],
                     ),
                   ),
               ],

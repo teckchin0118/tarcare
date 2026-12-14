@@ -246,7 +246,10 @@ class _StudentConfirmFixPageState extends State<StudentConfirmFixPage> {
                 children: [
                   for (var i = 1; i <= 5; i++)
                     IconButton(
-                      onPressed: () => setState(() => stars = i),
+                      onPressed: () => setState(() {
+                        stars = i;
+                        errorText = null;
+                      }),
                       icon: Icon(
                         i <= stars ? Icons.star : Icons.star_border,
                         color: AppColors.points,

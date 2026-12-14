@@ -16,6 +16,7 @@ class RegisterPage extends StatefulWidget {
 class _RegisterPageState extends State<RegisterPage> {
 
   final formKey = GlobalKey<FormState>();
+  AutovalidateMode autoValidate = AutovalidateMode.disabled;
 
   final nameCtrl = TextEditingController();
   final idCtrl = TextEditingController();
@@ -39,6 +40,11 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> register() async {
+    setState(() {
+      errorText = null;
+      autoValidate = AutovalidateMode.onUserInteraction;
+    });
+
     if(!formKey.currentState!.validate()) {
       return;
     }
@@ -52,7 +58,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
     setState(() {
       loading = true;
-      errorText = null;
     });
 
     try {
@@ -112,6 +117,7 @@ class _RegisterPageState extends State<RegisterPage> {
               padding: const EdgeInsets.all(20.0),
               child: Form(
                   key: formKey,
+                  autovalidateMode: autoValidate,
                   child: Column(
                     crossAxisAlignment: .stretch,
                     children: [
@@ -209,7 +215,8 @@ class _RegisterPageState extends State<RegisterPage> {
                         decoration: const InputDecoration(
                             labelText: 'Password',
                           prefixIcon: Icon(Icons.lock_outline),
-                          helperText: 'At least 8 characters with number and special character'
+                          helperText: 'At least 8 characters with uppercase, lowercase, number and special character',                          helperMaxLines: 2,
+                          errorMaxLines: 2,
                         ),
                         validator: (value) {
                           if(value == null || value.trim().isEmpty) {

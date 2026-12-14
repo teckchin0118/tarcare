@@ -73,10 +73,11 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
   String locationText(Map<String,dynamic> row) {
     return [row['block'], row['level'], row['room']].where((part) => !isBlank(part)).join(', ');
   }
-  
+
   void pickRoom(Map<String,dynamic> row) {
     setState(() {
       selectedRoom = row;
+      errorText = null;
     });
     checkSimilar(row['id']);
   }
