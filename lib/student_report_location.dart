@@ -300,7 +300,7 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'There is already an open report in this room: '
+                          'There is already an similar report in this room: '
                           '"${similarReport!['title']}" (${similarReport!['code']}). '
                           'Check it is not the same problem before sending.',
                           style: TextStyle(fontSize: 13, color: context.accent),
