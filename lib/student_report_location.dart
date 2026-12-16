@@ -119,6 +119,7 @@ class _StudentReportLocationPageState extends State<StudentReportLocationPage> {
           .from('reports')
           .select('code, title')
           .eq('room_id', roomId)
+          .eq('category_id', widget.categoryId)
           .not('status', 'in', '(fixed,rejected)')
           .order('created_at',ascending: false)
           .limit(1);
